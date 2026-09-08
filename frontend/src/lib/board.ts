@@ -108,6 +108,31 @@ export function milestoneOf(
   );
 }
 
+/**
+ * What identifies a milestone: its project and its id, together.
+ *
+ * Ids are per-project and every project starts at m-0, so the bare value a
+ * task carries names a different milestone in each project it turns up in. On
+ * the author's own registry the visible projects hold 44 milestones between
+ * them and their task files name only m-0..m-13. Anything that has to tell
+ * milestones apart across projects carries this rather than the raw value.
+ *
+ * The value is resolved through the list because a task may name its milestone
+ * by title, and both spellings have to land on one key. A value that names
+ * nothing keeps its own spelling: a task pointing at a milestone the project
+ * does not have is still somewhere, and dropping it would lose the tasks most
+ * worth looking at.
+ */
+export function milestoneKey(
+  project: string,
+  value: string,
+  list: readonly MilestoneView[],
+): string {
+  if (!value) return "";
+  const id = milestoneOf(project, value, list)?.id ?? value;
+  return [project, id.toLowerCase()].join("\u0000");
+}
+
 /** How a milestone should read on screen: its title, or the raw value when it
  *  names nothing this project has. */
 export function milestoneLabel(

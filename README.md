@@ -26,6 +26,8 @@ The **list** (`l`) is the mode for scanning rather than moving: sortable on ever
 
 ![The task list across every project](.github/media/list.png)
 
+The **filters** (`f`) offer the values actually in use rather than everything the projects configure: a filter for a priority nothing carries is a filter that can only ever return nothing. Milestones are the exception to a flat list of values, because a milestone id is per-project and every project numbers from `m-0` — the author's own nine hold 44 milestones between them under fourteen ids. So a milestone is identified by its project and its id together, read by its title, and told apart by its project only where two projects have chosen the same words.
+
 The **figures** (`s`) are the ones the format already supports: how much is open, how much has no priority, how old it is, what is waiting on unfinished work, and what nobody has touched in a month — per project and across all of them.
 
 ![Figures across every project](.github/media/stats.png)

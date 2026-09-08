@@ -1,7 +1,14 @@
 import { atom, computed } from "nanostores";
 import { BoardService } from "../../bindings/github.com/FMakareev/muster-backlog/internal/app";
 import { TaskView as TaskViewMode } from "../../bindings/github.com/FMakareev/muster-backlog/internal/settings/models";
-import { drafts, projects, settings as settingsStore, tasks } from "./board";
+import {
+  drafts,
+  milestoneKey,
+  milestones,
+  projects,
+  settings as settingsStore,
+  tasks,
+} from "./board";
 import type { ScreenID } from "./screens";
 
 /** Which screen is showing. */
@@ -237,6 +244,11 @@ export interface Filters {
   priorities: string[];
   types: string[];
   labels: string[];
+  /**
+   * Milestone keys from `milestoneKey`, not the values a task file carries.
+   * Ids repeat in every project, so a raw value cannot say which milestone is
+   * meant. Anything setting this has to build the key.
+   */
   milestones: string[];
   text: string;
 }
@@ -302,8 +314,8 @@ export const showFilters = atom<boolean>(false);
  * drifting apart the moment one of them changes.
  */
 export const visibleTasks = computed(
-  [tasks, focusedProject, filters],
-  (all, focused, f) => {
+  [tasks, focusedProject, filters, milestones],
+  (all, focused, f, known) => {
     const matches = (values: string[], value: string) =>
       values.length === 0 ||
       values.some((v) => v.toLowerCase() === (value ?? "").toLowerCase());
@@ -316,7 +328,15 @@ export const visibleTasks = computed(
       if (!matches(f.statuses, e.Status)) return false;
       if (!matches(f.priorities, e.Priority)) return false;
       if (!matches(f.types, e.Type)) return false;
-      if (!matches(f.milestones, e.Milestone)) return false;
+      // Milestones are matched on their identity rather than on the value in
+      // the file: the ids repeat in every project, so a raw comparison keeps
+      // the m-0 of six projects at once.
+      if (
+        f.milestones.length > 0 &&
+        !f.milestones.includes(milestoneKey(task.project, e.Milestone, known))
+      ) {
+        return false;
+      }
       if (
         f.labels.length > 0 &&
         !(e.Labels ?? []).some((l) =>

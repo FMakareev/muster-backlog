@@ -1,6 +1,6 @@
 <script lang="ts">
   import { dismissable } from "./overlay";
-  import { milestoneLabel, milestones, tasks } from "./board";
+  import { milestoneKey, milestoneLabel, milestones, tasks } from "./board";
   import {
     clearFilters,
     filters,
@@ -19,7 +19,18 @@
    * that can only ever return nothing.
    */
 
-  function distinct(pick: (t: (typeof $tasks)[number]) => string[]): string[] {
+  /**
+   * One offered choice: what the filter carries, and what a person reads.
+   *
+   * The two are the same string everywhere except milestones, where what
+   * identifies one and what it is called are different things.
+   */
+  interface Choice {
+    value: string;
+    label: string;
+  }
+
+  function distinct(pick: (t: (typeof $tasks)[number]) => string[]): Choice[] {
     // A plain array rather than a Set: this is derived once per render from
     // the task list and never mutated afterwards, so reactive collection
     // semantics would buy nothing.
@@ -30,14 +41,53 @@
         if (value && !seen.includes(value)) seen.push(value);
       }
     }
-    return seen.sort((a, b) => a.localeCompare(b));
+    return seen
+      .sort((a, b) => a.localeCompare(b))
+      .map((value) => ({ value, label: value }));
   }
 
   const statuses = $derived(distinct((t) => [t.entity.Status]));
   const priorities = $derived(distinct((t) => [t.entity.Priority]));
   const types = $derived(distinct((t) => [t.entity.Type]));
   const labels = $derived(distinct((t) => t.entity.Labels ?? []));
-  const milestoneValues = $derived(distinct((t) => [t.entity.Milestone]));
+
+  /**
+   * Milestones, one choice per milestone rather than one per id.
+   *
+   * A bare id is not an identity here: every project numbers from m-0, so
+   * gathering the raw values offered the m-0 of six projects as a single chip
+   * under whichever title happened to be found first.
+   */
+  const milestoneChoices: Choice[] = $derived.by(() => {
+    // Plain arrays for the same reason distinct uses one: this is built from
+    // the task list on each render and never mutated afterwards.
+    const seen: { key: string; title: string; project: string }[] = [];
+    for (const task of $tasks) {
+      const raw = task.entity.Milestone?.trim();
+      if (!raw) continue;
+      const key = milestoneKey(task.project, raw, $milestones);
+      if (seen.some((m) => m.key === key)) continue;
+      seen.push({
+        key,
+        title: milestoneLabel(task.project, raw, $milestones),
+        project: task.projectName,
+      });
+    }
+
+    // A title identifies a milestone only while it is the only one saying
+    // those words. Where two projects have chosen the same ones, the project
+    // is what tells them apart - added there rather than on all of them,
+    // because a qualifier on every chip is a qualifier nobody reads.
+    const ambiguous = (title: string) =>
+      seen.filter((m) => m.title === title).length > 1;
+
+    return seen
+      .map((m) => ({
+        value: m.key,
+        label: ambiguous(m.title) ? `${m.title} \u2014 ${m.project}` : m.title,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  });
 
   let field: HTMLInputElement | undefined = $state();
 
@@ -47,21 +97,13 @@
     if ($showFilters) field?.focus();
   });
 
-  const groups: [keyof Filters, string, () => string[]][] = [
+  const groups: [keyof Filters, string, () => Choice[]][] = [
     ["statuses", "Status", () => statuses],
     ["priorities", "Priority", () => priorities],
     ["types", "Type", () => types],
-    ["milestones", "Milestone", () => milestoneValues],
+    ["milestones", "Milestone", () => milestoneChoices],
     ["labels", "Label", () => labels],
   ];
-
-  function label(field: keyof Filters, value: string): string {
-    if (field !== "milestones") return value;
-    // A milestone reads as its title here for the same reason it does on a
-    // card: the id alone says nothing.
-    const project = $tasks.find((t) => t.entity.Milestone === value)?.project;
-    return project ? milestoneLabel(project, value, $milestones) : value;
-  }
 
   function chosen(field: keyof Filters, value: string): boolean {
     const list = $filters[field];
@@ -119,17 +161,17 @@
           >
             {heading}
           </span>
-          {#each list as value (value)}
+          {#each list as choice (choice.value)}
             <button
               type="button"
               class="min-h-6 rounded-[2px] border px-2 py-0.5 text-micro
-                     {chosen(field, value)
+                     {chosen(field, choice.value)
                 ? 'border-chalk bg-ink text-chalk'
                 : 'border-rule text-chalk-dim hover:text-chalk'}"
-              aria-pressed={chosen(field, value)}
-              onclick={() => toggleFilter(field, value)}
+              aria-pressed={chosen(field, choice.value)}
+              onclick={() => toggleFilter(field, choice.value)}
             >
-              {label(field, value)}
+              {choice.label}
             </button>
           {/each}
         </div>
