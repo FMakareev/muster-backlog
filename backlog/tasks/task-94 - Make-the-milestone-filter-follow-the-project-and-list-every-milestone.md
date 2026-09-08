@@ -1,9 +1,11 @@
 ---
 id: TASK-94
 title: Make the milestone filter follow the project and list every milestone
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-09-08 16:39'
+updated_date: '2026-09-08 16:51'
 labels: []
 milestone: m-2
 dependencies:
@@ -45,3 +47,15 @@ The hazard this creates is the reason for the last criterion. Narrowing the offe
 - [ ] #3 User-facing behaviour change is reflected in README or docs
 - [ ] #4 Commits follow Conventional Commits and are scoped to this task
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Source the milestone choices from the `milestones` store rather than from the milestone field of the loaded tasks. The store is the authoritative list, already refreshed by the watcher, and it holds milestones no task names yet.
+2. Keep the task-borne values as well, unioned in. `task edit -m` accepts an id the project does not have, so a task can point at a milestone that is not in the store; sourcing purely from the store would make those tasks unfindable, and they are the ones worth finding.
+3. Narrow to the focused project, or to the projects on the board when none is focused. Hidden projects are excluded here rather than in the backend: `Milestones()` returns them on purpose, because the Projects screen manages a hidden project's milestones.
+4. Order by what is left to do — milestones with unfinished tasks, then ones with no tasks at all, then ones where everything is done. Done and empty are different states and an empty milestone is somewhere work is going, so it does not belong at the bottom with the finished ones.
+5. A chosen milestone that falls outside the narrowing is kept in the list, pressed. Without that, focusing a project would leave an invisible filter emptying the board.
+6. Extend `Filters.test.ts`, mounting the panel for each of the seven criteria, then fault-inject the narrowing and the kept choice.
+7. README, lint, full suite, and a check in the running application against the real corpus.
+<!-- SECTION:PLAN:END -->

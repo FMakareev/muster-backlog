@@ -1,10 +1,17 @@
 <script lang="ts">
   import { dismissable } from "./overlay";
-  import { milestoneKey, milestoneLabel, milestones, tasks } from "./board";
+  import {
+    milestoneKey,
+    milestoneLabel,
+    milestones,
+    projects,
+    tasks,
+  } from "./board";
   import {
     clearFilters,
     filters,
     filtersActive,
+    focusedProject,
     showFilters,
     toggleFilter,
     visibleTasks,
@@ -51,42 +58,106 @@
   const types = $derived(distinct((t) => [t.entity.Type]));
   const labels = $derived(distinct((t) => t.entity.Labels ?? []));
 
+  /** A milestone the panel might offer, before it is decided how it reads. */
+  interface Offer {
+    key: string;
+    title: string;
+    project: string;
+    /** Tasks in it that are not finished, and how many there are in total. */
+    open: number;
+    total: number;
+  }
+
   /**
    * Milestones, one choice per milestone rather than one per id.
    *
    * A bare id is not an identity here: every project numbers from m-0, so
    * gathering the raw values offered the m-0 of six projects as a single chip
    * under whichever title happened to be found first.
+   *
+   * The list comes from the milestones rather than from the milestone field of
+   * the loaded tasks, so a milestone made to plan work nobody has written yet
+   * is still somewhere you can filter by. The task values are unioned in
+   * anyway: `task edit -m` accepts an id the project does not have, and a task
+   * pointing at a milestone that does not exist is precisely the one worth
+   * finding.
    */
   const milestoneChoices: Choice[] = $derived.by(() => {
+    // Which projects the panel speaks for. Hidden ones are off the board, so
+    // their milestones are not offered either - they are in the store because
+    // the Projects screen is where a hidden project's milestones are managed.
+    const onBoard = $projects.filter((p) => p.ok && !p.hidden);
+    const inScope = (project: string) =>
+      $focusedProject
+        ? project === $focusedProject
+        : onBoard.some((p) => p.path === project);
+
     // Plain arrays for the same reason distinct uses one: this is built from
-    // the task list on each render and never mutated afterwards.
-    const seen: { key: string; title: string; project: string }[] = [];
-    for (const task of $tasks) {
-      const raw = task.entity.Milestone?.trim();
-      if (!raw) continue;
-      const key = milestoneKey(task.project, raw, $milestones);
-      if (seen.some((m) => m.key === key)) continue;
-      seen.push({
-        key,
-        title: milestoneLabel(task.project, raw, $milestones),
-        project: task.projectName,
+    // the stores on each render and never mutated afterwards.
+    const offers: Offer[] = [];
+    const add = (offer: Offer) => {
+      if (!offers.some((o) => o.key === offer.key)) offers.push(offer);
+    };
+
+    for (const m of $milestones) {
+      if (!inScope(m.project)) continue;
+      add({
+        key: milestoneKey(m.project, m.id, $milestones),
+        title: m.title,
+        project: m.projectName,
+        open: m.total - m.done,
+        total: m.total,
       });
     }
+
+    for (const task of $tasks) {
+      const raw = task.entity.Milestone?.trim();
+      if (!raw || !inScope(task.project)) continue;
+      add({
+        key: milestoneKey(task.project, raw, $milestones),
+        title: milestoneLabel(task.project, raw, $milestones),
+        project: task.projectName,
+        // Only a value the store does not know reaches here as new, and a
+        // task naming it is what put it here, so there is work in it.
+        open: 1,
+        total: 1,
+      });
+    }
+
+    // A choice made before the list narrowed would otherwise disappear while
+    // still filtering, leaving an empty board with no visible cause and
+    // nothing to press to undo it. It stays, and stays pressed.
+    for (const m of $milestones) {
+      const key = milestoneKey(m.project, m.id, $milestones);
+      if (!$filters.milestones.includes(key)) continue;
+      add({
+        key,
+        title: m.title,
+        project: m.projectName,
+        open: m.total - m.done,
+        total: m.total,
+      });
+    }
+
+    // What is left to do comes first. Empty is not finished: a milestone with
+    // no tasks is somewhere work is going, so it sits above the ones where
+    // everything is already done rather than below them.
+    const rank = (o: Offer) => (o.open > 0 ? 0 : o.total === 0 ? 1 : 2);
 
     // A title identifies a milestone only while it is the only one saying
     // those words. Where two projects have chosen the same ones, the project
     // is what tells them apart - added there rather than on all of them,
     // because a qualifier on every chip is a qualifier nobody reads.
     const ambiguous = (title: string) =>
-      seen.filter((m) => m.title === title).length > 1;
+      offers.filter((o) => o.title === title).length > 1;
 
-    return seen
-      .map((m) => ({
-        value: m.key,
-        label: ambiguous(m.title) ? `${m.title} \u2014 ${m.project}` : m.title,
-      }))
-      .sort((a, b) => a.label.localeCompare(b.label));
+    return offers
+      .slice()
+      .sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title))
+      .map((o) => ({
+        value: o.key,
+        label: ambiguous(o.title) ? `${o.title} \u2014 ${o.project}` : o.title,
+      }));
   });
 
   let field: HTMLInputElement | undefined = $state();

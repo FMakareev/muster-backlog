@@ -2,6 +2,7 @@ import { mount, unmount } from "svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   MilestoneView,
+  ProjectView,
   TaskView,
 } from "../../bindings/github.com/FMakareev/muster-backlog/internal/app/models";
 import type { Entity } from "../../bindings/github.com/FMakareev/muster-backlog/internal/backlog/models";
@@ -21,7 +22,7 @@ vi.mock(
   () => ({ BoardService: {} }),
 );
 
-const { milestones, tasks } = await import("./board");
+const { milestones, projects, tasks } = await import("./board");
 const { clearFilters, focusedProject, showFilters, visibleTasks } =
   await import("./ui");
 const Filters = (await import("./Filters.svelte")).default;
@@ -50,6 +51,25 @@ function task(project: string, id: string, milestone: string): TaskView {
       Milestone: milestone,
     } as Entity,
   } as TaskView;
+}
+
+/** A registered project, on the board unless it says otherwise. */
+function project(path: string, hidden = false): ProjectView {
+  return {
+    path,
+    displayPath: path,
+    name: path,
+    colour: "",
+    ok: true,
+    problem: "",
+    taskCount: 0,
+    draftCount: 0,
+    statuses: null,
+    priorities: null,
+    types: null,
+    layout: "standard",
+    hidden,
+  };
 }
 
 function milestone(
@@ -101,6 +121,7 @@ beforeEach(() => {
   showFilters.set(true);
   tasks.set([]);
   milestones.set([]);
+  projects.set([project("/dev/Muster"), project("/dev/Refloft")]);
 });
 
 describe("the milestone filter", () => {
@@ -184,6 +205,108 @@ describe("the milestone filter", () => {
       "Beta — /dev/Muster",
       "Beta — /dev/Refloft",
     ]);
+    stop();
+  });
+
+  it("offers every project's milestones when none is focused", () => {
+    milestones.set([
+      milestone("/dev/Muster", "m-0", "Foundation"),
+      milestone("/dev/Refloft", "m-0", "Canvas"),
+    ]);
+
+    const { root, stop } = render();
+    expect(chips(root).sort()).toEqual(["Canvas", "Foundation"]);
+    stop();
+  });
+
+  it("offers only the focused project's milestones", () => {
+    milestones.set([
+      milestone("/dev/Muster", "m-0", "Foundation"),
+      milestone("/dev/Refloft", "m-0", "Canvas"),
+    ]);
+    focusedProject.set("/dev/Refloft");
+
+    const { root, stop } = render();
+    expect(chips(root)).toEqual(["Canvas"]);
+    stop();
+  });
+
+  it("never offers a hidden project's milestones", () => {
+    // They stay in the store because the Projects screen manages them there.
+    projects.set([project("/dev/Muster"), project("/dev/Refloft", true)]);
+    milestones.set([
+      milestone("/dev/Muster", "m-0", "Foundation"),
+      milestone("/dev/Refloft", "m-0", "Canvas"),
+    ]);
+
+    const { root, stop } = render();
+    expect(chips(root)).toEqual(["Foundation"]);
+    stop();
+  });
+
+  it("offers a milestone no task has been given yet", () => {
+    // Nothing to scrape off a task, which is why the list cannot come from
+    // the tasks: a milestone is made before the work is written.
+    milestones.set([milestone("/dev/Muster", "m-0", "Not started", 0, 0)]);
+
+    const { root, stop } = render();
+    expect(chips(root)).toEqual(["Not started"]);
+    stop();
+  });
+
+  it("puts what is unfinished first, and what is done last", () => {
+    milestones.set([
+      milestone("/dev/Muster", "m-0", "All done", 9, 9),
+      milestone("/dev/Muster", "m-1", "Nothing in it yet", 0, 0),
+      milestone("/dev/Muster", "m-2", "Work left", 9, 4),
+    ]);
+
+    const { root, stop } = render();
+    expect(chips(root)).toEqual(["Work left", "Nothing in it yet", "All done"]);
+    stop();
+  });
+
+  it("shows a milestone made while it is open, without a remount", async () => {
+    milestones.set([milestone("/dev/Muster", "m-0", "Foundation")]);
+    const { root, stop } = render();
+    expect(chips(root)).toEqual(["Foundation"]);
+
+    // What a refresh after creating one through the picker amounts to.
+    milestones.set([
+      milestone("/dev/Muster", "m-0", "Foundation"),
+      milestone("/dev/Muster", "m-1", "Just made"),
+    ]);
+    await Promise.resolve();
+
+    expect(chips(root).sort()).toEqual(["Foundation", "Just made"]);
+    stop();
+  });
+
+  it("keeps a chosen milestone in view when the list narrows past it", async () => {
+    milestones.set([
+      milestone("/dev/Muster", "m-0", "Foundation"),
+      milestone("/dev/Refloft", "m-0", "Canvas"),
+    ]);
+
+    const { root, stop } = render();
+    chip(root, "Foundation")?.click();
+    await Promise.resolve();
+
+    focusedProject.set("/dev/Refloft");
+    await Promise.resolve();
+
+    // Otherwise the filter is still on with nothing on screen saying so, and
+    // no chip left to press to turn it off.
+    const kept = chip(root, "Foundation");
+    expect(
+      kept,
+      "the chosen milestone vanished while still filtering",
+    ).toBeDefined();
+    expect(kept?.getAttribute("aria-pressed")).toBe("true");
+
+    kept?.click();
+    await Promise.resolve();
+    expect(chips(root)).toEqual(["Canvas"]);
     stop();
   });
 

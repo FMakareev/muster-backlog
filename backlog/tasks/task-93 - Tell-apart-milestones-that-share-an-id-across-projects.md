@@ -1,7 +1,7 @@
 ---
 id: TASK-93
 title: Tell apart milestones that share an id across projects
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-09-08 16:39'
@@ -40,7 +40,7 @@ A milestone is only identified by its project and its id together. That pair has
 - [x] #1 Linters and formatters pass across Go and frontend
 - [x] #2 Automated tests cover the change and the suite is green
 - [x] #3 User-facing behaviour change is reflected in README or docs
-- [ ] #4 Commits follow Conventional Commits and are scoped to this task
+- [x] #4 Commits follow Conventional Commits and are scoped to this task
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -69,3 +69,13 @@ Verified in the running application, not only in tests: server build against a c
 
 Fault-injected both guards: dropping the project from the key fails 3 tests, and skipping the title-to-id resolution fails 1.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The milestone filter identified a milestone by the raw value in a task's frontmatter, which is a per-project id. Ids repeat in every project, so 44 milestones across the author's nine were offered as 14 chips, each labelled from the first task carrying the value and each filtering across every project that had numbered that far.
+
+A milestone is now identified by project and id together — one `milestoneKey` in `board.ts`, used both to build the choices and to match them, resolving a title to its id so both spellings land on one key. `Filters.svelte` offers `{value, label}` choices for every group, which also removed the old label lookup that carried the same bug.
+
+Verified in the running application against the real corpus (863 tasks, 9 projects, on a copy of the registry): the milestone row renders 44 chips, and choosing Muster's m-2 leaves 14 tasks, all of them in that milestone, where the same chip previously kept the m-2 of Refloft, CarcassonneLike and storefront as well. Five new tests in `Filters.test.ts` mount the panel and click it; both guards were fault-injected (3 failures without the project in the key, 1 without the title resolution). Full suite green, lint 0 issues, svelte-check 0 errors.
+<!-- SECTION:FINAL_SUMMARY:END -->

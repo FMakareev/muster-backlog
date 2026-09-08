@@ -28,6 +28,8 @@ The **list** (`l`) is the mode for scanning rather than moving: sortable on ever
 
 The **filters** (`f`) offer the values actually in use rather than everything the projects configure: a filter for a priority nothing carries is a filter that can only ever return nothing. Milestones are the exception to a flat list of values, because a milestone id is per-project and every project numbers from `m-0` — the author's own nine hold 44 milestones between them under fourteen ids. So a milestone is identified by its project and its id together, read by its title, and told apart by its project only where two projects have chosen the same words.
 
+Milestones also follow what you are looking at: focus a project in the roll and the panel offers that project's, and only that project's. They are read from the milestones themselves rather than scraped off the tasks, so one made to plan work nobody has written yet can still be filtered by, and one made while the window is open appears in it. What has work left in it comes first and what is finished comes last — most of a long-running backlog's milestones are done, and they are the ones you are least likely to want. A milestone chosen before the list narrowed stays in it, pressed: a filter you cannot see is a board that empties for no visible reason.
+
 The **figures** (`s`) are the ones the format already supports: how much is open, how much has no priority, how old it is, what is waiting on unfinished work, and what nobody has touched in a month — per project and across all of them.
 
 ![Figures across every project](.github/media/stats.png)
