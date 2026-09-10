@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { BoardService } from "../../bindings/github.com/FMakareev/muster-backlog/internal/app";
   import type {
     DraftView,
@@ -9,7 +10,13 @@
   import Markdown from "./Markdown.svelte";
   import MilestonePicker from "./MilestonePicker.svelte";
   import { notify } from "./notices";
-  import { focusedProject, openTask } from "./ui";
+  import { splitNote, TITLE_LIMIT } from "./notes";
+  import {
+    defaultProject,
+    focusedProject,
+    openTask,
+    rememberProject,
+  } from "./ui";
 
   /**
    * The inbox.
@@ -49,6 +56,122 @@
   );
 
   const key = (draft: DraftView) => draft.project + " " + draft.id;
+
+  /**
+   * Quick capture.
+   *
+   * The New task form can make a note, but it asks for a title and a body and
+   * a thought does not arrive in two parts. This is one field and a project,
+   * always there above the pile: the first line becomes the title, because
+   * Backlog.md captures a note by its title and refuses one without, and the
+   * rest is the description. The full form stays for a note that already
+   * knows its priority or milestone.
+   */
+  let text = $state("");
+  let captureProject = $state("");
+  let capturing = $state(false);
+  let captureField: HTMLTextAreaElement | undefined = $state();
+
+  const split = $derived(splitNote(text));
+
+  // The project follows what is being looked at: focus a project in the roll
+  // and the next note goes there. Between changes of focus a pick made with
+  // alt+[ ] sticks, so the effect acts on the change rather than the state,
+  // and a project list reloading underneath does not undo the pick either.
+  let seenFocus = "";
+  $effect(() => {
+    const focused = $focusedProject;
+    const usable = (path: string) =>
+      path !== "" && healthy.some((p) => p.path === path);
+    untrack(() => {
+      if (focused !== seenFocus) {
+        seenFocus = focused;
+        if (usable(focused)) captureProject = focused;
+      }
+      if (!usable(captureProject)) captureProject = defaultProject();
+    });
+  });
+
+  function cycleProject(by: number): void {
+    if (healthy.length < 2) return;
+    const at = healthy.findIndex((p) => p.path === captureProject);
+    const next = (at + by + healthy.length) % healthy.length;
+    captureProject = healthy[next].path;
+  }
+
+  async function capture(): Promise<void> {
+    if (!captureProject || !split.title || capturing) return;
+    capturing = true;
+    const result = await BoardService.CaptureNote(captureProject, {
+      title: split.title,
+      description: split.description,
+      labels: [],
+      assignee: "",
+      priority: "",
+      type: "",
+      milestone: "",
+      acceptanceCriteria: [],
+      project: "",
+    });
+    capturing = false;
+
+    if (!result.ok) {
+      // The text stays as typed: what the CLI objected to can be fixed
+      // without typing the thought again.
+      notify(
+        result.problem
+          ? `${result.problem.title}: ${result.problem.detail}`
+          : "The note could not be captured.",
+      );
+      return;
+    }
+
+    await refresh();
+    const name =
+      healthy.find((p) => p.path === captureProject)?.name ?? "the inbox";
+    notify(`Captured into ${name}.`, 3000);
+    await rememberProject(captureProject);
+    text = "";
+    captureField?.focus();
+  }
+
+  /** Keys in the field and the picker: alt+[ ] change project, ctrl+enter
+   *  submits, and nothing typed reaches the screen shortcuts. */
+  function onCaptureKeydown(event: KeyboardEvent): void {
+    event.stopPropagation();
+    if (event.altKey && (event.key === "[" || event.key === "]")) {
+      event.preventDefault();
+      cycleProject(event.key === "]" ? 1 : -1);
+      return;
+    }
+    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      void capture();
+    }
+  }
+
+  /**
+   * A bare `i` while already in the inbox puts the caret into the field.
+   *
+   * The Shell gives the same key to this screen, so from anywhere else `i`
+   * arrives here, and pressed once more it starts a note. Ignored while any
+   * field has focus, since then it is a letter.
+   */
+  function onWindowKeydown(event: KeyboardEvent): void {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key.toLowerCase() !== "i") return;
+    const target = event.target as HTMLElement | null;
+    if (
+      target?.isContentEditable ||
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement
+    ) {
+      return;
+    }
+    event.preventDefault();
+    captureField?.focus();
+  }
 
   /** How long a note has waited, in words rather than a bare number. */
   function waited(days: number): string {
@@ -157,6 +280,8 @@
     "text-micro font-medium uppercase tracking-[0.14em] text-chalk-faint";
 </script>
 
+<svelte:window onkeydown={onWindowKeydown} />
+
 <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
   <div
     class="flex shrink-0 items-baseline gap-3 border-b border-rule px-3 py-1.5"
@@ -171,6 +296,67 @@
       </span>
     {/if}
   </div>
+
+  <form
+    class="flex shrink-0 flex-col gap-2 border-b border-rule bg-ink-sunken px-3 py-2"
+    aria-label="Capture a note"
+    onsubmit={(e) => {
+      e.preventDefault();
+      void capture();
+    }}
+  >
+    <div class="flex items-baseline gap-3">
+      <span class={label}>Capture</span>
+      <kbd
+        class="rounded-[2px] border border-rule px-1 font-mono text-micro text-chalk-dim"
+        title="Press i in the inbox to start a note"
+      >
+        i
+      </kbd>
+      <span class="ml-auto flex items-center gap-2">
+        {#if healthy.length > 1}
+          <kbd class="font-mono text-micro text-chalk-faint">alt+[ ]</kbd>
+        {/if}
+        <select
+          aria-label="Project the note goes to"
+          bind:value={captureProject}
+          disabled={capturing}
+          onkeydown={onCaptureKeydown}
+        >
+          {#each healthy as p (p.path)}
+            <option value={p.path}>{p.name}</option>
+          {/each}
+        </select>
+      </span>
+    </div>
+    <textarea
+      bind:this={captureField}
+      class="min-h-16 w-full max-w-3xl font-mono"
+      bind:value={text}
+      disabled={capturing}
+      onkeydown={onCaptureKeydown}
+      aria-label="Note"
+      placeholder="The first line is the title, the rest is the description"
+    ></textarea>
+    <div class="flex items-baseline gap-3">
+      <span class="font-mono text-micro text-chalk-faint">
+        {#if split.cut}
+          the first line is longer than {TITLE_LIMIT} characters, so the title is
+          cut and the whole text is kept as the description
+        {:else}
+          ctrl+enter to capture
+        {/if}
+      </span>
+      <button
+        type="submit"
+        class="ml-auto rounded-sm border border-rule bg-ink px-3 py-1 text-body text-chalk
+               disabled:opacity-50"
+        disabled={capturing || !split.title || !captureProject}
+      >
+        {capturing ? "Capturing…" : "Capture"}
+      </button>
+    </div>
+  </form>
 
   {#if shown.length === 0}
     <p class="px-3 py-3 text-body text-chalk-faint">
