@@ -1,11 +1,11 @@
 ---
 id: TASK-95
 title: Quick capture form in the inbox
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-09-10 19:26'
-updated_date: '2026-09-10 19:50'
+updated_date: '2026-09-10 19:51'
 labels:
   - frontend
   - inbox
@@ -45,7 +45,7 @@ The New task form keeps its inbox mode for notes that need a priority, a milesto
 - [x] #1 Linters and formatters pass across Go and frontend
 - [x] #2 Automated tests cover the change and the suite is green
 - [x] #3 User-facing behaviour change is reflected in README or docs
-- [ ] #4 Commits follow Conventional Commits and are scoped to this task
+- [x] #4 Commits follow Conventional Commits and are scoped to this task
 <!-- DOD:END -->
 
 ## Implementation Plan
