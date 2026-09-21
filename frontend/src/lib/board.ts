@@ -69,6 +69,7 @@ export const settings = atom<Settings>({
   wipLimits: {},
   staleAfterDays: 30,
   scalePercent: 100,
+  rollCollapsed: false,
   backlogPath: "",
   lastProject: "",
   author: "",

@@ -109,6 +109,25 @@ export async function cycleGrouping(): Promise<void> {
   await BoardService.SaveSettings(next);
 }
 
+/**
+ * Whether the project roll is shown as a rail rather than in full.
+ *
+ * The roll used never to collapse, on the grounds that a registered project
+ * should always be on screen. The rail keeps that promise at a twelfth of the
+ * width: every project is still there, still focusable, and the focused one is
+ * still marked. What goes is the reading of the names and the counts, which is
+ * what the width was being spent on.
+ */
+export const rollCollapsed = computed(settingsStore, (s) => s.rollCollapsed);
+
+/** Collapse the roll to the rail, or open it again, and remember which. */
+export async function toggleRoll(): Promise<void> {
+  const current = settingsStore.get();
+  const next = { ...current, rollCollapsed: !current.rollCollapsed };
+  settingsStore.set(next);
+  await BoardService.SaveSettings(next);
+}
+
 /** Whether the preferences panel is open. */
 export const showSettings = atom<boolean>(false);
 

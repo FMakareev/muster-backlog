@@ -3,11 +3,11 @@ id: doc-7
 title: Using Muster
 type: guide
 created_date: '2026-08-27 21:53'
-updated_date: '2026-09-21 23:30'
+updated_date: '2026-09-21 23:46'
 ---
 Everything Muster does, screen by screen. The screenshots are of five invented projects — Atlas, Beacon, Cinder, Drift and Ember — because a guide illustrated with somebody's real planning is a guide that cannot be published.
 
-Every screen has a key: `b` board, `l` list, `i` inbox, `d` documents, `s` figures, `p` projects. `/` searches, `f` filters, `n` writes a new task, `g` cycles grouping, `,` opens preferences, `Escape` closes whatever is open.
+Every screen has a key: `b` board, `l` list, `i` inbox, `d` documents, `s` figures, `p` projects. `/` searches, `f` filters, `n` writes a new task, `g` cycles grouping, `[` folds the project roll down to a rail, `,` opens preferences, `Escape` closes whatever is open.
 
 Every field that takes text is drawn the same way, whether it holds a title or a whole block of markdown: one surface, one border, and enough room inside it that the caret at the start of a line is never mistaken for the focus ring around it.
 
@@ -33,6 +33,8 @@ Nothing has to be edited by hand, though. **Projects** (`p`) adds a folder with 
 ![The Projects screen](../../.github/media/projects.png)
 
 Each row shows where the project is, what it holds, and the statuses it declares — Cinder's are not the others'. A project can be renamed, recoloured, reordered, hidden or unregistered here. **Hiding** keeps it registered and takes it out of the board, the lists, search and the figures, which is the thing to reach for when one repository is noisy this week. **Unregistering** removes the folder from Muster and leaves everything in it exactly as it was.
+
+The roll down the left edge lists every registered project with its count. Clicking one narrows the whole window to it; clicking it again gives the rest back. `[` folds the roll down to a rail, which keeps every project as a mark in its own colour — filled when it is the focused one — and hands the fourteen rem back to the board. Whether it is folded is remembered between sessions.
 
 ## The board
 

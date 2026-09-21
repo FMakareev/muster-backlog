@@ -32,6 +32,7 @@ func TestRoundTrip(t *testing.T) {
 		WIPLimits:      map[string]int{"In Progress": 3},
 		StaleAfterDays: 14,
 		ScalePercent:   125,
+		RollCollapsed:  true,
 	}
 	if err := want.SaveTo(path); err != nil {
 		t.Fatalf("SaveTo: %v", err)

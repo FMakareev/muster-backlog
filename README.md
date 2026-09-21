@@ -22,6 +22,8 @@ An ordinary task manager — kanban with drag-and-drop, a sortable list, filters
 
 The documents viewer writes as well as reads. A document can be created in any project with its type and body, and edited afterwards — `doc update --content` replaces a document wholesale, so the editor holds the whole file and sends it as it stands. A decision can be created with its status, and there it stops: Backlog.md writes a skeleton with Context, Decision and Consequences headings and has no command that fills them in, so the viewer says the decision itself is written in the file rather than pretending to be an editor for it.
 
+The **roll** down the left edge is the muster itself: every registered project, counted, always in reach. Clicking one narrows the whole window to it and clicking it again gives the rest back. `[` folds the roll down to a rail when the width is worth more to the board — every project is still on it as a mark in its own colour, the focused one filled rather than outlined, so a board narrowed to one project never goes unexplained. Folded or open is a preference and outlives the window, because someone who wanted the width back wants it back tomorrow too.
+
 The **list** (`l`) is the mode for scanning rather than moving: sortable on every column, with the visible column set remembered, and subtasks kept under the task they belong to instead of sorting away from it. Ticking rows changes many at once.
 
 ![The task list across every project](.github/media/list.png)

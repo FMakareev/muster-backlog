@@ -1,11 +1,11 @@
 ---
 id: TASK-97
 title: Give text fields room between the caret and the focus ring
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-09-12 19:25'
-updated_date: '2026-09-21 23:36'
+updated_date: '2026-09-21 23:37'
 labels: []
 dependencies: []
 priority: medium
@@ -33,17 +33,17 @@ Textareas are the worst of it: nothing in the stylesheet claims them, so Tailwin
 - [x] #1 Linters and formatters pass across Go and frontend
 - [x] #2 Automated tests cover the change and the suite is green
 - [x] #3 User-facing behaviour change is reflected in README or docs
-- [ ] #4 Commits follow Conventional Commits and are scoped to this task
+- [x] #4 Commits follow Conventional Commits and are scoped to this task
 <!-- DOD:END -->
 
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Add textarea to the native-form-control rule in frontend/src/app.css so it gets the same surface, border, radius, font and line height as the inputs beside it.
-2. Raise the inner padding of that rule so the caret clears the focus ring, which is drawn 2px inside the border by the global :focus-visible.
-3. Keep select's own right padding correct against the new value, and leave checkbox and radio alone.
-4. Add frontend/src/lib/styles.test.ts, which reads app.css and asserts the field rule names textarea and that its inline padding leaves room past the ring.
-5. Run the frontend lint, check and test tasks.
+1. Add textarea to the native-form-control rule in frontend/src/app.css so it gets the same surface, border, radius and type as the inputs beside it, and to the disabled rule, which had the same gap.
+2. Raise that rule's inner padding so the caret clears the focus ring, which the global :focus-visible draws 2px wide and 2px inside the border.
+3. Add a textarea-only rule for the body line height and the resize grip, and leave checkbox, radio and select's arrow padding alone.
+4. Add frontend/src/lib/fields.test.ts: apply app.css to bare controls in jsdom and read getComputedStyle, rather than asserting on the text of the rule. Vitest stubs stylesheets, so set css: true in vitest.config.ts.
+5. Run the frontend lint, check and test tasks, and the Go ones.
 6. Note the field treatment in the Using Muster document.
 <!-- SECTION:PLAN:END -->
 

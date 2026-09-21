@@ -182,6 +182,9 @@
   --spacing-bar: 2.25rem;
   --spacing-strip: 1.5rem;
   --spacing-roll: 14rem;
+  /* The roll folded down. Wide enough for a 24px target with a pixel to
+     spare, which is what a project mark on the rail has to be. */
+  --spacing-rail: 2rem;
 }
 
 html {
