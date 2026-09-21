@@ -1,7 +1,7 @@
 ---
 id: TASK-96
 title: Let the project roll collapse to a rail
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-09-11 23:00'
@@ -22,21 +22,21 @@ Collapsing must not hide what the roll is for. A focused project narrows the boa
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The roll can be collapsed to a narrow rail and expanded again from a control in the interface
-- [ ] #2 A keyboard key toggles the roll, and the control shows that key the way the rest of the chrome does
-- [ ] #3 The collapsed state is written to Muster's settings and survives a restart
-- [ ] #4 While collapsed, every shown project is still reachable: focus can be set and dropped from the rail, and the focused project is identifiable there
-- [ ] #5 The key is ignored while a text field has focus, like every other screen key
-- [ ] #6 Tests cover collapsing, restoring, focusing from the rail, and that the state is saved
-- [ ] #7 README and the Using Muster document describe the collapse and its key
+- [x] #1 The roll can be collapsed to a narrow rail and expanded again from a control in the interface
+- [x] #2 A keyboard key toggles the roll, and the control shows that key the way the rest of the chrome does
+- [x] #3 The collapsed state is written to Muster's settings and survives a restart
+- [x] #4 While collapsed, every shown project is still reachable: focus can be set and dropped from the rail, and the focused project is identifiable there
+- [x] #5 The key is ignored while a text field has focus, like every other screen key
+- [x] #6 Tests cover collapsing, restoring, focusing from the rail, and that the state is saved
+- [x] #7 README and the Using Muster document describe the collapse and its key
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Linters and formatters pass across Go and frontend
-- [ ] #2 Automated tests cover the change and the suite is green
-- [ ] #3 User-facing behaviour change is reflected in README or docs
-- [ ] #4 Commits follow Conventional Commits and are scoped to this task
+- [x] #1 Linters and formatters pass across Go and frontend
+- [x] #2 Automated tests cover the change and the suite is green
+- [x] #3 User-facing behaviour change is reflected in README or docs
+- [x] #4 Commits follow Conventional Commits and are scoped to this task
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -63,3 +63,11 @@ RollCollapsed lives in internal/settings beside group_by and task_view, so it su
 
 Verified in the built application, run in server mode against a copy of the registry under a scratch XDG_CONFIG_HOME so nothing of the real configuration was written: [ folded the roll and opened it again, a rail mark focused a project (the strip went to '86 of 1209 tasks · 1 of 12 projects') and unfocused it, the focused mark drew filled, roll_collapsed: true appeared in the settings file, and a full reload came back collapsed. The same run confirmed TASK-97: the new-task form's description and criteria are drawn as fields now.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The project roll folds down to a 2rem rail, from the control that used to be its heading or with the [ key, and RollCollapsed in Muster's settings remembers which. The rail keeps every shown project as its own control — its colour, outlined normally and filled when focused, with the name and count in the title — so focus can be set and dropped there and a board narrowed to one project still says why.
+
+Verified in the built application run in server mode against a copy of the registry under a scratch XDG_CONFIG_HOME: the key folded and reopened the roll, a rail mark narrowed the window to one project and gave the rest back, the focused mark drew filled, roll_collapsed: true landed in the settings file, and a full reload came back collapsed. Covered by tests too — ProjectRoll.test.ts for the toggle, the projects the rail carries and focusing from it, and a new Shell.test.ts for the key, including that it is left alone while a field has the caret. Frontend lint, svelte-check and 62 tests pass; golangci-lint and go test -tags gtk3 ./... pass.
+<!-- SECTION:FINAL_SUMMARY:END -->
