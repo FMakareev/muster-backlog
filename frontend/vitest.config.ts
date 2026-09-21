@@ -11,5 +11,9 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.ts"],
+    // Stylesheets are stubbed with an empty string by default. One test reads
+    // the stylesheet itself - the rule that draws every text field lives
+    // nowhere else - and an empty string would make it pass on nothing.
+    css: true,
   },
 });

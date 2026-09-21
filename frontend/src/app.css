@@ -519,8 +519,17 @@ i[class*=" wxi-"]::before {
 /* Native form controls inside a WebKitGTK webview are drawn by the system
    theme, which ignores the page's colours and produces a white field with
    near-white text on this palette. Everything is set explicitly, including the
-   option list, which is a separate surface the theme also owns. */
+   option list, which is a separate surface the theme also owns.
+
+   Textareas belong in this list too. Left out of it they kept the framework's
+   reset - no padding, no border, no background - so a description field was an
+   invisible box beside an input drawn as a field, and the caret at the start of
+   a line sat underneath the focus ring, which is drawn two pixels inside the
+   border. The inline padding is what buys the caret its distance from that
+   ring, so it is deliberately larger than the ring plus its offset rather than
+   as tight as the rest of the density allows. */
 select,
+textarea,
 input[type="text"],
 input:not([type]) {
   appearance: none;
@@ -531,7 +540,15 @@ input:not([type]) {
   font-family: inherit;
   font-size: var(--text-data);
   line-height: 1.4;
-  padding: 0.15rem 0.4rem;
+  padding: 0.25rem 0.5rem;
+}
+
+textarea {
+  /* A field that is written into rather than filled in: the text wants the
+     line height the rest of the interface reads at, and the resize grip is
+     the one native affordance here worth keeping. */
+  line-height: var(--text-body--line-height);
+  resize: vertical;
 }
 
 select {
@@ -555,6 +572,7 @@ select option {
 }
 
 select:disabled,
+textarea:disabled,
 input:disabled {
   color: var(--color-chalk-faint);
 }

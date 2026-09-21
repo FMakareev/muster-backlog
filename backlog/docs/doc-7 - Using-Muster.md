@@ -3,11 +3,13 @@ id: doc-7
 title: Using Muster
 type: guide
 created_date: '2026-08-27 21:53'
-updated_date: '2026-08-27 21:54'
+updated_date: '2026-09-21 23:30'
 ---
 Everything Muster does, screen by screen. The screenshots are of five invented projects — Atlas, Beacon, Cinder, Drift and Ember — because a guide illustrated with somebody's real planning is a guide that cannot be published.
 
 Every screen has a key: `b` board, `l` list, `i` inbox, `d` documents, `s` figures, `p` projects. `/` searches, `f` filters, `n` writes a new task, `g` cycles grouping, `,` opens preferences, `Escape` closes whatever is open.
+
+Every field that takes text is drawn the same way, whether it holds a title or a whole block of markdown: one surface, one border, and enough room inside it that the caret at the start of a line is never mistaken for the focus ring around it.
 
 ## The registry
 
