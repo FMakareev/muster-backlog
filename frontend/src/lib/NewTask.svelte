@@ -1,5 +1,8 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { BoardService } from "../../bindings/github.com/FMakareev/muster-backlog/internal/app";
+  import type { Attachment } from "./attach";
+  import AttachBar from "./AttachBar.svelte";
   import { columns, projects, refresh } from "./board";
   import { dismissable } from "./overlay";
   import MilestonePicker from "./MilestonePicker.svelte";
@@ -37,6 +40,9 @@
   let asNote = $state(false);
   let busy = $state(false);
   let titleField: HTMLInputElement | undefined = $state();
+  let descriptionField: HTMLTextAreaElement | undefined = $state();
+  // Files attached while writing, sent out as the task's references.
+  let attachments: Attachment[] = $state([]);
 
   const open = $derived($showNewTask);
   const healthy = $derived($projects.filter((p) => p.ok));
@@ -87,6 +93,13 @@
     assignee = "";
     labels = "";
     criteria = "";
+    attachments = [];
+  }
+
+  /** A file was attached: the description takes the text with its line. */
+  function placeInDescription(value: string, caret: number): void {
+    description = value;
+    void tick().then(() => descriptionField?.setSelectionRange(caret, caret));
   }
 
   function splitLines(value: string): string[] {
@@ -112,6 +125,7 @@
         .map((l) => l.trim())
         .filter(Boolean),
       acceptanceCriteria: splitLines(criteria),
+      references: attachments.map((a) => a.ref),
     };
 
     // A draft's status is Draft and the CLI takes no other, so the one field
@@ -266,11 +280,19 @@
       <label class="flex flex-col gap-1">
         <span class={label}>Description</span>
         <textarea
+          bind:this={descriptionField}
           class="{field} min-h-24 font-mono"
           bind:value={description}
           disabled={busy}
           placeholder="Why it matters, and what done looks like"></textarea>
       </label>
+      <AttachBar
+        field={descriptionField}
+        {project}
+        disabled={busy}
+        bind:attachments
+        onInsert={placeInDescription}
+      />
 
       <label class="flex flex-col gap-1">
         <span class={label}>Acceptance criteria — one per line</span>

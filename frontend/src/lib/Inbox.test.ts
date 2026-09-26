@@ -11,6 +11,8 @@ import type { ProjectView } from "../../bindings/github.com/FMakareev/muster-bac
  */
 
 const CaptureNote = vi.fn<(where: string, edit: unknown) => Promise<unknown>>();
+const StorePastedFile =
+  vi.fn<(where: string, file: unknown) => Promise<unknown>>();
 const SaveSettings = vi.fn<(prefs: unknown) => Promise<void>>(async () => {});
 const empty = async () => [];
 
@@ -19,6 +21,8 @@ vi.mock(
   () => ({
     BoardService: {
       CaptureNote: (where: string, edit: unknown) => CaptureNote(where, edit),
+      StorePastedFile: (where: string, file: unknown) =>
+        StorePastedFile(where, file),
       SaveSettings: (prefs: unknown) => SaveSettings(prefs),
       Projects: empty,
       Tasks: empty,
@@ -97,8 +101,19 @@ function submit(root: HTMLElement): void {
 
 const settled = () => new Promise((r) => setTimeout(r, 0));
 
+/** Paste a file into the field. jsdom has no ClipboardEvent, so the event is
+ *  a plain one carrying the two things the handler reads. */
+function paste(root: HTMLElement, file: File): void {
+  const event = new Event("paste", { bubbles: true, cancelable: true });
+  Object.defineProperty(event, "clipboardData", {
+    value: { files: [file] },
+  });
+  field(root).dispatchEvent(event);
+}
+
 beforeEach(() => {
   CaptureNote.mockReset();
+  StorePastedFile.mockReset();
   SaveSettings.mockClear();
   drafts.set([]);
   focusedProject.set("");
@@ -130,6 +145,68 @@ describe("quick capture", () => {
     expect(SaveSettings).toHaveBeenCalledWith(
       expect.objectContaining({ lastProject: "/dev/Muster" }),
     );
+    stop();
+  });
+
+  it("stores a pasted picture, writes its line into the text and sends it as a reference", async () => {
+    StorePastedFile.mockResolvedValue({
+      ok: true,
+      ref: "assets/images/2026-09-26-image-1a2b.png",
+      name: "image.png",
+      kind: "image",
+      problem: null,
+    });
+    CaptureNote.mockResolvedValue({ ok: true, problem: null });
+    const { root, stop } = render();
+
+    type(root, "The board after a drop");
+    const area = field(root);
+    area.setSelectionRange(area.value.length, area.value.length);
+    paste(root, new File(["PNG"], "image.png", { type: "image/png" }));
+    // Reading the file and storing it are both asynchronous.
+    await settled();
+    await settled();
+    await settled();
+
+    expect(StorePastedFile).toHaveBeenCalledTimes(1);
+    const [where, pasted] = StorePastedFile.mock.calls[0];
+    expect(where).toBe("/dev/Muster");
+    expect(pasted).toEqual({ name: "image.png", data: btoa("PNG") });
+    expect(area.value).toBe(
+      "The board after a drop\n![image.png](assets/images/2026-09-26-image-1a2b.png)\n",
+    );
+
+    submit(root);
+    await settled();
+    expect(CaptureNote.mock.calls[0][1]).toMatchObject({
+      title: "The board after a drop",
+      description: "![image.png](assets/images/2026-09-26-image-1a2b.png)",
+      references: ["assets/images/2026-09-26-image-1a2b.png"],
+    });
+    stop();
+  });
+
+  it("keeps the text when a paste cannot be stored", async () => {
+    StorePastedFile.mockResolvedValue({
+      ok: false,
+      ref: "",
+      name: "",
+      kind: "",
+      problem: {
+        title: "image.png could not be attached",
+        detail: "disk full",
+      },
+    });
+    const { root, stop } = render();
+
+    type(root, "A thought");
+    paste(root, new File(["PNG"], "image.png", { type: "image/png" }));
+    await settled();
+    await settled();
+    await settled();
+
+    expect(StorePastedFile).toHaveBeenCalledTimes(1);
+    expect(field(root).value).toBe("A thought");
     stop();
   });
 

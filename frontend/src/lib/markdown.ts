@@ -1,6 +1,7 @@
 import { marked } from "marked";
 import DOMPurify from "dompurify";
 import hljs from "highlight.js/lib/common";
+import { assetRef, assetURL } from "./assets";
 
 /**
  * One markdown pipeline for task bodies, documents and decisions.
@@ -39,6 +40,11 @@ const SAFE_LINK_SCHEMES = /^(https?:|mailto:|muster:|#|\/|\.\/|\.\.\/)/i;
 
 let configured = false;
 
+/** The project of the body being sanitised, for the hook below. DOMPurify's
+ *  hooks are global and sanitising is synchronous, so a module variable set
+ *  just before the call is the whole mechanism. */
+let currentProject = "";
+
 function configure(): void {
   if (configured) return;
   configured = true;
@@ -64,9 +70,16 @@ function configure(): void {
 
     // Nothing may fetch. An image or media element pointing anywhere but at
     // this application would turn opening a task into a network request.
+    //
+    // A file in the project's assets folder is the one thing on disk a body
+    // may show, and it is fetched from this application's own route for it,
+    // which resolves the reference inside that folder and nowhere else.
     if (el.hasAttribute("src")) {
       const src = el.getAttribute("src") ?? "";
-      if (!/^(data:image\/|\/|\.\/|\.\.\/)/i.test(src)) {
+      const asset = currentProject ? assetRef(src) : null;
+      if (asset) {
+        el.setAttribute("src", assetURL(currentProject, asset));
+      } else if (!/^(data:image\/|\/|\.\/|\.\.\/)/i.test(src)) {
         el.removeAttribute("src");
         el.setAttribute("data-blocked-src", src);
       }
@@ -74,7 +87,15 @@ function configure(): void {
 
     if (el.hasAttribute("href")) {
       const href = el.getAttribute("href") ?? "";
-      if (!SAFE_LINK_SCHEMES.test(href)) {
+      const asset = currentProject ? assetRef(href) : null;
+      if (asset) {
+        // A recording or a document opens outside the window, with whatever
+        // the desktop opens such things with. The click is handled by the
+        // component, so the href goes nowhere on its own.
+        el.setAttribute("href", "#");
+        el.setAttribute("data-asset", asset);
+        el.setAttribute("data-project", currentProject);
+      } else if (!SAFE_LINK_SCHEMES.test(href)) {
         el.removeAttribute("href");
       } else if (/^https?:/i.test(href)) {
         // External links open in the system browser, never in the window.
@@ -111,8 +132,15 @@ export function renderMarkdown(
   const parsed = marked.parse(stripped, { async: false });
   const withRefs = linkTaskReferences(parsed, options.project ?? "");
 
+  currentProject = options.project ?? "";
   return DOMPurify.sanitize(withRefs, {
-    ADD_ATTR: ["target", "data-task-ref", "data-project", "data-blocked-src"],
+    ADD_ATTR: [
+      "target",
+      "data-task-ref",
+      "data-project",
+      "data-blocked-src",
+      "data-asset",
+    ],
     FORBID_TAGS: ["style", "form", "iframe", "object", "embed"],
     FORBID_ATTR: ["style"],
   });

@@ -1,10 +1,13 @@
 <script lang="ts">
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
   import { BoardService } from "../../bindings/github.com/FMakareev/muster-backlog/internal/app";
   import type {
     DraftView,
     WriteResult,
   } from "../../bindings/github.com/FMakareev/muster-backlog/internal/app/models";
+  import { assetName, assetRefs } from "./assets";
+  import type { Attachment } from "./attach";
+  import AttachBar from "./AttachBar.svelte";
   import { drafts, projects, refresh } from "./board";
   import { projectColour } from "./colour";
   import Markdown from "./Markdown.svelte";
@@ -43,6 +46,19 @@
   let milestone = $state("");
   let criteria = $state("");
   let target = $state("");
+  // What the note already points at, carried across a rewrite untouched:
+  // the rewrite is a new capture, and a file dropped on the way would be a
+  // file lost silently.
+  let references: string[] = $state([]);
+  let editAttachments: Attachment[] = $state([]);
+  let editField: HTMLTextAreaElement | undefined = $state();
+  const keptFiles = $derived(
+    references.length === 0
+      ? ""
+      : references.length === 1
+        ? " and the file it points at"
+        : ` and the ${references.length} files it points at`,
+  );
 
   // The target project's own configuration, since priorities and types are
   // per-project and a fixed list would be wrong the first time one changed.
@@ -71,6 +87,8 @@
   let captureProject = $state("");
   let capturing = $state(false);
   let captureField: HTMLTextAreaElement | undefined = $state();
+  // Files attached to the note being written, sent out as its references.
+  let attachments: Attachment[] = $state([]);
 
   const split = $derived(splitNote(text));
 
@@ -111,6 +129,7 @@
       type: "",
       milestone: "",
       acceptanceCriteria: [],
+      references: attachments.map((a) => a.ref),
       project: "",
     });
     capturing = false;
@@ -132,7 +151,31 @@
     notify(`Captured into ${name}.`, 3000);
     await rememberProject(captureProject);
     text = "";
+    attachments = [];
     captureField?.focus();
+  }
+
+  /** A file was attached: the field takes the text with its line in it. */
+  function placeInCapture(value: string, caret: number): void {
+    text = value;
+    void tick().then(() => captureField?.setSelectionRange(caret, caret));
+  }
+
+  function placeInEdit(value: string, caret: number): void {
+    description = value;
+    void tick().then(() => editField?.setSelectionRange(caret, caret));
+  }
+
+  /** Open a file the note points at, outside the window. */
+  async function openAsset(draft: DraftView, ref: string): Promise<void> {
+    const result = await BoardService.OpenAsset(draft.project, ref);
+    if (!result.ok) {
+      notify(
+        result.problem
+          ? `${result.problem.title}: ${result.problem.detail}`
+          : `${ref} could not be opened.`,
+      );
+    }
   }
 
   /** Keys in the field and the picker: alt+[ ] change project, ctrl+enter
@@ -195,6 +238,8 @@
       .map((c) => c.Text)
       .join("\n");
     target = draft.project;
+    references = draft.entity.References ?? [];
+    editAttachments = [];
   }
 
   async function run(
@@ -270,6 +315,7 @@
           .split("\n")
           .map((line) => line.trim())
           .filter(Boolean),
+        references: [...references, ...editAttachments.map((a) => a.ref)],
         project: target,
       }),
     );
@@ -338,6 +384,13 @@
       aria-label="Note"
       placeholder="The first line is the title, the rest is the description"
     ></textarea>
+    <AttachBar
+      field={captureField}
+      project={captureProject}
+      disabled={capturing}
+      bind:attachments
+      onInsert={placeInCapture}
+    />
     <div class="flex items-baseline gap-3">
       <span class="font-mono text-micro text-chalk-faint">
         {#if split.cut}
@@ -427,6 +480,16 @@
                 {tag}
               </span>
             {/each}
+            {#each assetRefs(item.entity.References) as ref (ref)}
+              <button
+                type="button"
+                class="font-mono text-micro text-chalk-dim hover:text-chalk"
+                title="Open {ref} outside the window"
+                onclick={() => openAsset(item, ref)}
+              >
+                {assetName(ref)}
+              </button>
+            {/each}
             <span class="ml-auto flex shrink-0 items-baseline gap-3">
               <button
                 type="button"
@@ -484,10 +547,18 @@
             <label class="flex flex-col gap-1">
               <span class={label}>Description</span>
               <textarea
+                bind:this={editField}
                 class="min-h-24 w-full font-mono"
                 bind:value={description}
                 aria-label="Draft description"></textarea>
             </label>
+            <AttachBar
+              field={editField}
+              project={target}
+              disabled={busy === key(item)}
+              bind:attachments={editAttachments}
+              onInsert={placeInEdit}
+            />
             <div class="flex flex-wrap gap-3">
               <label class="flex flex-col gap-1">
                 <span class={label}>Labels</span>
@@ -551,8 +622,8 @@
             <p class="text-body text-chalk-faint">
               Backlog.md has no way to edit a draft, so this captures a new note
               and discards this one. The rewritten note is captured now, so its
-              wait starts again from today. A note keeps everything above; only
-              a status is out of reach, because a draft's status is Draft.
+              wait starts again from today. A note keeps everything above{keptFiles};
+              only a status is out of reach, because a draft's status is Draft.
             </p>
 
             <div class="flex items-baseline gap-3">
