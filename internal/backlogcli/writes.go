@@ -488,6 +488,9 @@ type NewTask struct {
 	Parent string
 	// DependsOn are task ids in the same project.
 	DependsOn []string
+	// References are links or file paths the task points at, including the
+	// files stored under the project's assets folder.
+	References []string
 	// Draft writes the file into drafts/ instead of tasks/, with a DRAFT id
 	// and status Draft.
 	//
@@ -533,6 +536,9 @@ func (r *Runner) CreateTask(ctx context.Context, dir string, task NewTask) (stri
 		if strings.TrimSpace(criterion) != "" {
 			args = append(args, "--ac", criterion)
 		}
+	}
+	for _, ref := range trimmed(task.References) {
+		args = append(args, "--ref", ref)
 	}
 
 	out, err := r.Exec(ctx, dir, args...)

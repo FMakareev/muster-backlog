@@ -413,6 +413,7 @@ func TestCreateTaskWithEverySupportedField(t *testing.T) {
 		Assignee:           "@someone",
 		Labels:             []string{"backend", "urgent"},
 		AcceptanceCriteria: []string{"First criterion", "Second criterion"},
+		References:         []string{"assets/images/shot.png", "https://example.com/spec"},
 	})
 	if err != nil {
 		t.Fatalf("CreateTask: %v", err)
@@ -442,6 +443,9 @@ func TestCreateTaskWithEverySupportedField(t *testing.T) {
 	}
 	if len(task.AcceptanceCriteria) != 2 {
 		t.Fatalf("criteria = %+v, want two", task.AcceptanceCriteria)
+	}
+	if strings.Join(task.References, ",") != "assets/images/shot.png,https://example.com/spec" {
+		t.Errorf("references = %v", task.References)
 	}
 	if body, ok := task.Section("description"); !ok || !strings.Contains(body, "Why it matters") {
 		t.Errorf("description = %q", body)
