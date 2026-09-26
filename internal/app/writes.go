@@ -262,6 +262,9 @@ type NewTaskInput struct {
 	Assignee           string   `json:"assignee"`
 	Labels             []string `json:"labels"`
 	AcceptanceCriteria []string `json:"acceptanceCriteria"`
+	// References are links and file paths, among them the files attached
+	// while the task was being written.
+	References []string `json:"references"`
 }
 
 // CreateResult reports what happened, including the id the CLI assigned so the
@@ -295,6 +298,7 @@ func (s *BoardService) CreateTask(input NewTaskInput) CreateResult {
 			Assignee:           input.Assignee,
 			Labels:             input.Labels,
 			AcceptanceCriteria: input.AcceptanceCriteria,
+			References:         input.References,
 		})
 
 	if s.store.Reload(input.Project) {

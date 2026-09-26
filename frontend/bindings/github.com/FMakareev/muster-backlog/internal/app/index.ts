@@ -14,6 +14,7 @@ export {
 
 export type {
     AnalyticsView,
+    AssetResult,
     BlockedView,
     BoardLayout,
     BulkChange,
@@ -35,6 +36,7 @@ export type {
     MilestoneView,
     NewDocumentInput,
     NewTaskInput,
+    PastedFile,
     Problem,
     ProjectChanged,
     ProjectEdit,

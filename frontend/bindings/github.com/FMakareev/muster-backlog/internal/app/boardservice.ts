@@ -343,6 +343,16 @@ export function MoveProject(path: string, to: number): $CancellablePromise<$mode
 }
 
 /**
+ * OpenAsset hands a file to whatever the desktop opens it with.
+ * 
+ * A video or a PDF is not shown in the window; the link opens the file
+ * where the person already watches or reads such things.
+ */
+export function OpenAsset(projectPath: string, ref: string): $CancellablePromise<$models.WriteResult> {
+    return $Call.ByID(1211311802, projectPath, ref);
+}
+
+/**
  * Problems returns everything currently wrong.
  * 
  * Standing conditions come first: a missing CLI matters more than a stray file
@@ -611,6 +621,21 @@ export function SettingsPath(): $CancellablePromise<string> {
  */
 export function StatusLists(): $CancellablePromise<(string[] | null)[] | null> {
     return $Call.ByID(3906701921);
+}
+
+/**
+ * StoreFile copies a file from anywhere on disk under a project's assets
+ * folder, as a drop or a file dialog hands it over.
+ */
+export function StoreFile(projectPath: string, sourcePath: string): $CancellablePromise<$models.AssetResult> {
+    return $Call.ByID(408225409, projectPath, sourcePath);
+}
+
+/**
+ * StorePastedFile writes clipboard content under a project's assets folder.
+ */
+export function StorePastedFile(projectPath: string, file: $models.PastedFile): $CancellablePromise<$models.AssetResult> {
+    return $Call.ByID(1260448916, projectPath, file);
 }
 
 /**
