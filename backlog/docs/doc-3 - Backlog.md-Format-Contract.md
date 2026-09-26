@@ -3,7 +3,7 @@ id: doc-3
 title: Backlog.md Format Contract
 type: specification
 created_date: '2026-08-26 15:52'
-updated_date: '2026-08-26 15:56'
+updated_date: '2026-09-26 22:59'
 ---
 Muster reads Backlog.md markdown directly and is committed to never extending the format. This document states what that format actually is, established empirically against every Backlog.md project on this machine and cross-checked against the CLI binary itself. The parser is built to this contract.
 
@@ -333,6 +333,7 @@ Key ordering in the file varies (`definition_of_done` appears both mid-file and 
 │  ├─ docs/           doc-<n> - <slug>.md            17 files
 │  ├─ decisions/      decision-<n> - <slug>.md       64 files
 │  ├─ completed/      task-<n> - <slug>.md            0 files
+│  ├─ assets/        any file, any depth               0 files   (not created by init)
 │  └─ archive/
 │     ├─ tasks/       task-<n> - <slug>.md           30 files
 │     ├─ drafts/                                      0 files
@@ -341,6 +342,8 @@ Key ordering in the file varies (`definition_of_done` appears both mid-file and 
 ```
 
 **`completed/` vs `archive/`.** These are different states, not synonyms. The CLI's own help is explicit: *"archive is only for duplicate, canceled, or invalid tasks"*, while finished work goes to `completed/`. Archiving is documented as a soft delete and **archived ids can be reused by new tasks**. Empty in all nine projects; the parser must still read both. `docs/` also supports nested subdirectories via a `path` argument, though none are used here.
+
+**`assets/`.** Not part of the `init` skeleton, but Backlog.md's own: files a task points at live anywhere under `backlog/assets/`, a task body refers to one as `assets/<relative path>` (its guidelines' documented form, `![shot](assets/images/shot.png)`), a document in `docs/` as `../assets/<relative path>`, and `backlog browser` serves the folder at `/assets/<relative path>` (BACK-316, BACK-449 in the Backlog.md repository, measured 2026-09-26 on 1.50.1). There is no CLI command for the file itself; the documented workflow is to copy it in and then reference it through the CLI. `task create --draft --ref` writes the reference into `references:` and `draft promote` carries it across, measured on 1.50.1. Muster writes into `assets/images/`, `assets/videos/` and `assets/files/` by kind and reads only from `assets/`, refusing any reference that resolves outside it.
 
 ### 4.1 Filename scheme
 

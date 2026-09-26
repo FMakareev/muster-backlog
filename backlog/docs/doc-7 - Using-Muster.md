@@ -3,7 +3,7 @@ id: doc-7
 title: Using Muster
 type: guide
 created_date: '2026-08-27 21:53'
-updated_date: '2026-09-21 23:46'
+updated_date: '2026-09-26 22:58'
 ---
 Everything Muster does, screen by screen. The screenshots are of five invented projects — Atlas, Beacon, Cinder, Drift and Ember — because a guide illustrated with somebody's real planning is a guide that cannot be published.
 
@@ -89,6 +89,14 @@ Backlog.md keeps drafts off the board, which is what makes capture cheap and als
 From here a note is promoted into a task — which opens the task it became, so a note can be finished in one pass — rewritten, moved to another project, or discarded into the archive.
 
 Backlog.md has no `draft edit`; `task edit` refuses a `DRAFT-` id outright. So rewriting a note captures a new one and archives the old, which is also the only way to move a draft between projects. Everything survives that except the capture date, and the interface says so rather than hiding it.
+
+### Attaching a file
+
+A note often needs a picture more than a paragraph. The capture field takes files three ways: paste a screenshot from the clipboard, drop a file from the desktop onto the text, or press *attach a file…* under the field and pick one. Each file is copied into the project's own `backlog/assets/` folder — `images/`, `videos/` or `files/` by kind, named with the date, the original name and a short random tail — and a line for it goes into the text at the caret: an image line for a picture, a link for anything else. The bar under the field lists what has been attached; the reference goes out with the note as one of its `references`.
+
+The copy happens as soon as the file arrives, so a note that is then never captured leaves its file behind in `assets/`. When the copy fails the text is kept as typed and the reason is shown. Rewriting a note keeps every file it pointed at, and the rewrite form takes new ones the same way.
+
+Pictures are shown in the pile and in the panel, fetched from the project's `assets/` folder and nowhere else. A recording or a document opens outside the window, with whatever the desktop opens such things with: click its line in the text, its name under the note in the pile, or its entry in the panel's references.
 
 ## Documents and decisions
 
