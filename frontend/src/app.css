@@ -468,6 +468,16 @@ input[type="checkbox"] {
   color: var(--color-chalk);
 }
 
+/* The count in a column header is one of the board's figures, so it is set
+   like the rest of them: monospaced and tabular, faint beside the title. The
+   widget would colour it as over a limit, but no limit is ever given. */
+.wx-willow-dark-theme .wx-count {
+  font-family: var(--font-mono);
+  font-size: var(--text-data);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-chalk-faint);
+}
+
 /* SVAR's themes load an icon font and Open Sans from cdn.svar.dev. A
    local-first application must not reach a network it may not have, so the
    theme is mounted with fonts disabled and the handful of icons the board

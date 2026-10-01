@@ -24,8 +24,18 @@
    * card was dropped.
    */
 
+  // cardLimit: true is how the widget is asked to count the cards in a
+  // column's header. No number goes with it - a number would be a WIP limit,
+  // which Muster does not set on the board - so it counts and never colours
+  // a column as over anything. The count is of the cards shown, so the
+  // focused project and the filters narrow it: the question it answers is
+  // how many are in front of you.
   const boardColumns = $derived(
-    $columns.map((column) => ({ id: column.name, label: column.name })),
+    $columns.map((column) => ({
+      id: column.name,
+      label: column.name,
+      cardLimit: true,
+    })),
   );
 
   // A card's identity is its project, kind, class and id together: ids collide
