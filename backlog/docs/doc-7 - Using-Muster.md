@@ -3,7 +3,7 @@ id: doc-7
 title: Using Muster
 type: guide
 created_date: '2026-08-27 21:53'
-updated_date: '2026-09-26 22:58'
+updated_date: '2026-10-01 12:40'
 ---
 Everything Muster does, screen by screen. The screenshots are of five invented projects — Atlas, Beacon, Cinder, Drift and Ember — because a guide illustrated with somebody's real planning is a guide that cannot be published.
 
@@ -41,6 +41,8 @@ The roll down the left edge lists every registered project with its count. Click
 ![The board](../../.github/media/board.png)
 
 Columns are the union of the statuses every registered project declares, in an order derived from them. A card can only be dropped into a column its own project has: Cinder is the only project above with `In Review`, so a card from Atlas dropped there is refused with the reason rather than silently moved.
+
+Every column header carries the number of cards below it. It counts what the column shows, so focusing a project in the roll or setting a filter narrows it, and an empty column says 0. It is a count, not a limit: nothing on the board turns red for being full.
 
 A move is written by the `backlog` CLI and the board then settles on whatever the files say — never on where the card landed. That is why a failed write is visibly harmless: the card returns to where the files still put it.
 
