@@ -23,8 +23,14 @@ vi.mock(
 );
 
 const { milestones, projects, tasks } = await import("./board");
-const { clearFilters, focusedProject, showFilters, visibleTasks } =
-  await import("./ui");
+const {
+  clearFilters,
+  emptyFilters,
+  filters,
+  focusedProject,
+  showFilters,
+  visibleTasks,
+} = await import("./ui");
 const Filters = (await import("./Filters.svelte")).default;
 
 /**
@@ -317,5 +323,27 @@ describe("the milestone filter", () => {
     const { root, stop } = render();
     expect(chips(root)).toEqual(["m-9"]);
     stop();
+  });
+});
+
+describe("the text filter", () => {
+  it("matches an id as well as a title, with or without a #", () => {
+    const answer = task("/dev/Muster", "TASK-42", "");
+    answer.entity.Title = "The answer";
+    const other = task("/dev/Muster", "TASK-7", "");
+    other.entity.Title = "Mentions 42 in words";
+    tasks.set([answer, other]);
+
+    const shown = () => visibleTasks.get().map((t) => t.id);
+    filters.set({ ...emptyFilters, text: "task-42" });
+    expect(shown()).toEqual(["TASK-42"]);
+    filters.set({ ...emptyFilters, text: "#42" });
+    expect(shown()).toEqual(["TASK-42"]);
+    // Digits alone still reach a title that contains them.
+    filters.set({ ...emptyFilters, text: "42" });
+    expect(shown().sort()).toEqual(["TASK-42", "TASK-7"]);
+    filters.set({ ...emptyFilters, text: "answer" });
+    expect(shown()).toEqual(["TASK-42"]);
+    filters.set({ ...emptyFilters });
   });
 });

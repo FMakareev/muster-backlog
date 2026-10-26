@@ -196,7 +196,7 @@
       <input
         bind:this={field}
         class="w-64"
-        placeholder="Filter by title"
+        placeholder="Filter by title or id"
         value={$filters.text}
         aria-label="Filter by title"
         oninput={(e) =>

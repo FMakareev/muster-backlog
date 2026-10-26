@@ -340,6 +340,9 @@ export const visibleTasks = computed(
       values.some((v) => v.toLowerCase() === (value ?? "").toLowerCase());
 
     const needle = f.text.trim().toLowerCase();
+    // A number typed into the field is an id as often as a word in a title,
+    // so both are looked at; a leading # is how people write an id.
+    const idNeedle = needle.replace(/^#/, "");
 
     return all.filter((task) => {
       if (focused && task.project !== focused) return false;
@@ -364,7 +367,13 @@ export const visibleTasks = computed(
       ) {
         return false;
       }
-      if (needle && !e.Title.toLowerCase().includes(needle)) return false;
+      if (
+        needle &&
+        !e.Title.toLowerCase().includes(needle) &&
+        !(idNeedle && task.id.toLowerCase().includes(idNeedle))
+      ) {
+        return false;
+      }
       return true;
     });
   },
