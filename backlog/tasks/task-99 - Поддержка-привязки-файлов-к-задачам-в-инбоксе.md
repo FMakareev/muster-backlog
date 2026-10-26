@@ -5,7 +5,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-09-26 21:59'
-updated_date: '2026-09-26 23:02'
+updated_date: '2026-10-26 14:11'
 labels: []
 dependencies: []
 ---
@@ -62,6 +62,8 @@ Go: new package internal/assets (Write/Copy/Normalise/Resolve/Serve), BoardServi
 Frontend: assets.ts (reference normalising and the route URL), attach.ts (snippet, caret insertion, base64), AttachBar.svelte under the inbox capture field, the inbox rewrite form and the New task description; markdown.ts rewrites assets/... and ../assets/... in src to the route and marks non-image asset links data-asset for Markdown.svelte to open through OpenAsset; TaskRelations opens asset references the same way; the pile lists a note's asset references by name.
 
 Decision-4 records why the file copy is direct. Follow-ups not started (need approval): the same bar in the task panel's section editor (task edit --add-ref exists) and in the documents editor; an in-app <video> element instead of opening a recording outside the window.
+
+2026-10-26: EventFilesDropped is now registered with application.RegisterEvent (it was emitted unregistered, which works but warns), and the frontend takes the FilesDropped type from the generated bindings.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
