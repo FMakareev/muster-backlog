@@ -31,6 +31,7 @@ export type {
     DraftView,
     EntityRef,
     FamilyView,
+    FilesDropped,
     FolderView,
     InitFolder,
     MilestoneView,

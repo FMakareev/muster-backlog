@@ -13,6 +13,7 @@ declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
             "muster:bulk:progress": app$0.BulkProgress;
+            "muster:files:dropped": app$0.FilesDropped;
             "muster:project:changed": app$0.ProjectChanged;
             "muster:registry:changed": {};
         }

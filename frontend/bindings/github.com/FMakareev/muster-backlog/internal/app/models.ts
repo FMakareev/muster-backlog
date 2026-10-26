@@ -286,6 +286,22 @@ export interface FamilyView {
 }
 
 /**
+ * FilesDropped is the payload of EventFilesDropped.
+ */
+export interface FilesDropped {
+    /**
+     * Files are absolute paths on this machine.
+     */
+    "files": string[] | null;
+
+    /**
+     * Target is the id of the element the files were dropped on, empty when
+     * they landed nowhere in particular.
+     */
+    "target": string;
+}
+
+/**
  * FolderView is what is known about a folder before it is registered.
  * 
  * The answer decides what is offered rather than what is asked: a folder that
@@ -463,6 +479,12 @@ export enum ProblemKind {
     $zero = "",
 
     /**
+     * ProblemCLI reports that the backlog CLI is missing or unusable. It is
+     * recorded once at startup rather than raised again on every action.
+     */
+    ProblemCLI = "cli",
+
+    /**
      * ProblemNoRegistry means there is no registry yet. This is first run, not
      * a fault, and the UI offers to add a project rather than showing an error.
      */
@@ -482,12 +504,6 @@ export enum ProblemKind {
      * ProblemFile means one file was skipped during a scan.
      */
     ProblemFile = "file",
-
-    /**
-     * ProblemCLI reports that the backlog CLI is missing or unusable. It is
-     * recorded once at startup rather than raised again on every action.
-     */
-    ProblemCLI = "cli",
 };
 
 /**

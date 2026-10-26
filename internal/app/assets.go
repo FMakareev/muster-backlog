@@ -34,6 +34,12 @@ type FilesDropped struct {
 	Target string `json:"target"`
 }
 
+func init() {
+	// Registered like the other events, so the runtime checks the payload's
+	// type instead of warning about an unknown event on every drop.
+	application.RegisterEvent[FilesDropped](EventFilesDropped)
+}
+
 // PastedFile is a file the window received from the clipboard.
 //
 // Bytes do not cross the bridge as bytes, so the content is base64. That is

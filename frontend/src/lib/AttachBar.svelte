@@ -2,7 +2,10 @@
   import { tick } from "svelte";
   import { Dialogs, Events } from "@wailsio/runtime";
   import { BoardService } from "../../bindings/github.com/FMakareev/muster-backlog/internal/app";
-  import type { AssetResult } from "../../bindings/github.com/FMakareev/muster-backlog/internal/app/models";
+  import type {
+    AssetResult,
+    FilesDropped,
+  } from "../../bindings/github.com/FMakareev/muster-backlog/internal/app/models";
   import {
     encode,
     insertSnippet,
@@ -48,15 +51,9 @@
 
   const busy = $derived(disabled || pending.length > 0);
 
-  /** Event the backend publishes when files land on the window, and what it
-   *  carries. Mirrors app.EventFilesDropped and app.FilesDropped; the type is
-   *  spelled here because no bound method takes it, so the generator does
-   *  not emit it. */
+  /** Event the backend publishes when files land on the window. Mirrors
+   *  app.EventFilesDropped. */
   const FILES_DROPPED = "muster:files:dropped";
-  interface FilesDropped {
-    files: string[] | null;
-    target: string;
-  }
 
   $effect(() => {
     const area = field;
