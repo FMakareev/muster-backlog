@@ -32,6 +32,8 @@ The **filters** (`f`) offer the values actually in use rather than everything th
 
 Milestones also follow what you are looking at: focus a project in the roll and the panel offers that project's, and only that project's. They are read from the milestones themselves rather than scraped off the tasks, so one made to plan work nobody has written yet can still be filtered by, and one made while the window is open appears in it. What has work left in it comes first and what is finished comes last — most of a long-running backlog's milestones are done, and they are the ones you are least likely to want. A milestone chosen before the list narrowed stays in it, pressed: a filter you cannot see is a board that empties for no visible reason.
 
+**Search** (`/`) looks through tasks, drafts, documents, decisions and milestones of every project at once, and a number is taken for what it is: `42`, `#42` or `task-42` brings up TASK-42 from every project that has one — zero-padded or not — before the ids that merely begin with it and long before every title and date that happens to contain the digits. A prefix names the kind, so `doc-4` is a document and `m-4` a milestone. Words still rank titles first, then ids, then bodies, so a task is never outranked by a body that mentions it. The text filter on the board and the list matches an id as well as a title, for the same reason.
+
 The **figures** (`s`) are the ones the format already supports: how much is open, how much has no priority, how old it is, what is waiting on unfinished work, and what nobody has touched in a month — per project and across all of them.
 
 ![Figures across every project](.github/media/stats.png)

@@ -3,7 +3,7 @@ id: doc-7
 title: Using Muster
 type: guide
 created_date: '2026-08-27 21:53'
-updated_date: '2026-10-01 12:40'
+updated_date: '2026-10-26 14:07'
 ---
 Everything Muster does, screen by screen. The screenshots are of five invented projects — Atlas, Beacon, Cinder, Drift and Ember — because a guide illustrated with somebody's real planning is a guide that cannot be published.
 
@@ -67,6 +67,8 @@ Status and priority are offered as the intersection of what every chosen project
 ![Search across every project](../../.github/media/search.png)
 
 `/` searches tasks, drafts, documents, decisions and milestones across every registered project at once. A hit opens where it belongs: a task in the panel, a document in the viewer.
+
+A number is taken for an id. `42`, `#42` or `task-42` brings up TASK-42 from every project that has one, zero-padded or not, then the ids that begin with it (`TASK-420`, `TASK-42.1`), and only then the titles and bodies that contain the digits. A prefix picks the kind: `doc-4` finds a document, `m-4` a milestone, and a bare `4` offers every kind numbered four. Words rank titles first, then ids, then bodies, so a task is never outranked by a description that mentions it. The text field in the filters matches an id as well as a title.
 
 **Filters** (`f`) narrow the board and the list together by status, priority, type, label and milestone, and by text in the title. The board, the list and the figures all read the same filtered set, so they cannot disagree about what is on screen.
 
