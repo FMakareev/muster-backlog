@@ -2,8 +2,8 @@
 id: doc-3
 title: Backlog.md Format Contract
 type: specification
-created_date: '2026-08-26 15:52'
-updated_date: '2026-08-26 15:56'
+created_date: '2026-08-26T15:52:00Z'
+updated_date: '2026-12-22T15:20:36Z'
 ---
 Muster reads Backlog.md markdown directly and is committed to never extending the format. This document states what that format actually is, established empirically against every Backlog.md project on this machine and cross-checked against the CLI binary itself. The parser is built to this contract.
 
@@ -333,6 +333,7 @@ Key ordering in the file varies (`definition_of_done` appears both mid-file and 
 │  ├─ docs/           doc-<n> - <slug>.md            17 files
 │  ├─ decisions/      decision-<n> - <slug>.md       64 files
 │  ├─ completed/      task-<n> - <slug>.md            0 files
+│  ├─ assets/        any file, any depth               0 files   (not created by init)
 │  └─ archive/
 │     ├─ tasks/       task-<n> - <slug>.md           30 files
 │     ├─ drafts/                                      0 files
@@ -341,6 +342,8 @@ Key ordering in the file varies (`definition_of_done` appears both mid-file and 
 ```
 
 **`completed/` vs `archive/`.** These are different states, not synonyms. The CLI's own help is explicit: *"archive is only for duplicate, canceled, or invalid tasks"*, while finished work goes to `completed/`. Archiving is documented as a soft delete and **archived ids can be reused by new tasks**. Empty in all nine projects; the parser must still read both. `docs/` also supports nested subdirectories via a `path` argument, though none are used here.
+
+**`assets/`.** Not part of the `init` skeleton, but Backlog.md's own: files a task points at live anywhere under `backlog/assets/`, a task body refers to one as `assets/<relative path>` (its guidelines' documented form, `![shot](assets/images/shot.png)`), a document in `docs/` as `../assets/<relative path>`, and `backlog browser` serves the folder at `/assets/<relative path>` (BACK-316, BACK-449 in the Backlog.md repository, measured 2026-09-26 on 1.50.1). There is no CLI command for the file itself; the documented workflow is to copy it in and then reference it through the CLI. `task create --draft --ref` writes the reference into `references:` and `draft promote` carries it across, measured on 1.50.1. Muster writes into `assets/images/`, `assets/videos/` and `assets/files/` by kind and reads only from `assets/`, refusing any reference that resolves outside it.
 
 ### 4.1 Filename scheme
 
@@ -489,6 +492,24 @@ The first is why Muster checks that a promoted or discarded note actually left t
 **`task demote` is the only way back from a task to a draft**, and it does less than its name suggests. Measured on 1.50.1: it renames the id to `DRAFT-<n>` and moves the file into `drafts/`, and leaves `status` and `ordinal` exactly as they were. A task demoted from `In Progress` arrives in the inbox still saying `status: In Progress`, carrying `ordinal: 1000`. So the earlier claim in section 1 that a draft has `status: Draft` and no ordinal holds only for drafts the CLI created — a demoted one has neither property, and anything reading drafts must key on the directory rather than on the status.
 
 **Still absent in 1.50.1: any way to edit a draft.** There is no `draft edit`, and `task edit` refuses a `DRAFT-` id. A draft can be created with the full task field surface through `task create --draft`, and it can be promoted or archived, but between those two points it cannot be changed. Anything calling itself draft editing is capture-and-discard.
+
+### 7.2 Re-measured against 1.57.4 and 2.0.5 (2026-12-22)
+
+Every command and flag Muster uses was run on 1.50.1, 1.57.4 and 2.0.5, against throwaway projects.
+
+| | up to 1.53 | 1.54 to 1.57.4 | 2.0.5 |
+| :-- | :-- | :-- | :-- |
+| Filing a finished task | `task complete`, into `completed/` | `task archive` | `task archive` |
+| Editing a document | `doc update` | `doc update` | `doc edit` |
+| Document type, tags | `-t`, `--tags` | `-t`, `--tags` | no types, `--label` |
+| Replacing an assignee | `-a` | `-a` | refused until repeated with the printed `--take-over <revision>` |
+| Clearing an assignee | `-a ""` | `-a ""` | `--clear-assignees` |
+| Last status with unchecked criteria | allowed | allowed | refused without `--force` |
+| `init` without agent files | `--integration-mode none` | `--integration-mode none` | `--no-agent-instructions` |
+
+**The first 2.x command in a project migrates its files**, whether a person or Muster runs it. Document and decision filenames stop carrying the id, so an id is read from the frontmatter and never from the name.
+
+On 1.48.0 `doc create` and `decision create` have no `--plain`, `task edit` has no `--clear-deps` or `--clear-refs`, and `-a ""` is ignored. Those writes need 1.50.1, which is why Muster asks for it as the minimum.
 
 ---
 

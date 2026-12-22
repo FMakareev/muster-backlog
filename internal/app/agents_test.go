@@ -3,6 +3,7 @@ package app
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -96,6 +97,9 @@ func TestTheCommandRegisteredIsTheServerBesideUs(t *testing.T) {
 // same $HOME that makes the configuration reachable from in here is what
 // makes the container's own paths meaningless out there.
 func TestInAContainerTheSharedCopyIsRegistered(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the shared copy of a container belongs to a Linux host")
+	}
 	home := t.TempDir()
 	pretendContainer(t, home)
 
@@ -141,6 +145,9 @@ func TestInAContainerWithNothingSharedItRefuses(t *testing.T) {
 // The plan says which environment the command will run in, before it is
 // written rather than after it fails.
 func TestThePlanSaysWhereTheCommandWillRun(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the shared copy of a container belongs to a Linux host")
+	}
 	home := t.TempDir()
 	pretendContainer(t, home)
 	writeServer(t, filepath.Join(home, ".local", "bin"))

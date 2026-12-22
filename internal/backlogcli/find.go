@@ -34,9 +34,11 @@ func Find() ([]string, []string) {
 	// someone where the search went when it failed, and offering a second
 	// candidate when the first is a wrapper that cannot run.
 	for _, dir := range candidateDirs() {
-		candidate := filepath.Join(dir, BinaryName)
-		searched = append(searched, candidate)
-		if executable(candidate) && !contains(found, candidate) {
+		searched = append(searched, filepath.Join(dir, BinaryName))
+		// Asked rather than assumed, because the file has another name on
+		// Windows - and npm puts a shell script called plain "backlog" beside
+		// it, which exists there and cannot be run.
+		if candidate, ok := whichbin.In(dir, BinaryName); ok && !contains(found, candidate) {
 			found = append(found, candidate)
 		}
 	}
@@ -86,8 +88,12 @@ func Environment() []string {
 
 	extra := strings.Join(dirs, string(os.PathListSeparator))
 	for i, entry := range env {
-		if after, ok := strings.CutPrefix(entry, "PATH="); ok {
-			env[i] = "PATH=" + after + string(os.PathListSeparator) + extra
+		// Windows spells it Path and does not care about the case. Looking
+		// for PATH alone would add a second variable that replaces the first,
+		// and the CLI would lose git and node along with it.
+		key, value, _ := strings.Cut(entry, "=")
+		if key == "PATH" || (runtime.GOOS == "windows" && strings.EqualFold(key, "PATH")) {
+			env[i] = key + "=" + value + string(os.PathListSeparator) + extra
 			return env
 		}
 	}
@@ -161,8 +167,17 @@ func candidateDirs() []string {
 		add(versionedNodeBins(filepath.Join(home, ".local", "share", "fnm", "node-versions"))...)
 	}
 
-	if runtime.GOOS == "darwin" {
-		add("/opt/homebrew/bin", "/usr/local/bin")
+	switch runtime.GOOS {
+	case "windows":
+		if roaming := os.Getenv("APPDATA"); roaming != "" {
+			add(filepath.Join(roaming, "npm"))
+		}
+		if local := os.Getenv("LOCALAPPDATA"); local != "" {
+			add(filepath.Join(local, "pnpm"), filepath.Join(local, "pnpm", "bin"))
+		}
+		return dirs
+	case "darwin":
+		add("/opt/homebrew/bin")
 	}
 	add("/usr/local/bin", "/usr/bin")
 	return dirs

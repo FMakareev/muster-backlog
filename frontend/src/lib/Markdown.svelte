@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { BoardService } from "../../bindings/github.com/FMakareev/muster-backlog/internal/app";
   import {
     hasMermaid,
     highlightCode,
     renderMarkdown,
     renderMermaid,
   } from "./markdown";
+  import { notify } from "./notices";
 
   interface Props {
     /** The markdown to render. */
@@ -34,13 +36,39 @@
   });
 
   function onClick(event: MouseEvent): void {
-    const link = (event.target as Element | null)?.closest("[data-task-ref]");
+    const target = event.target as Element | null;
+
+    // A file in the project's assets folder that is not a picture: a
+    // recording, a document. Opened outside the window, since the window
+    // has nothing to play or read it with.
+    const asset = target?.closest("[data-asset]");
+    if (asset) {
+      event.preventDefault();
+      void openAsset(
+        asset.getAttribute("data-project") ?? project,
+        asset.getAttribute("data-asset") ?? "",
+      );
+      return;
+    }
+
+    const link = target?.closest("[data-task-ref]");
     if (!link) return;
     event.preventDefault();
     onTaskRef?.(
       link.getAttribute("data-task-ref") ?? "",
       link.getAttribute("data-project") ?? project,
     );
+  }
+
+  async function openAsset(where: string, ref: string): Promise<void> {
+    const result = await BoardService.OpenAsset(where, ref);
+    if (!result.ok) {
+      notify(
+        result.problem
+          ? `${result.problem.title}: ${result.problem.detail}`
+          : `${ref} could not be opened.`,
+      );
+    }
   }
 </script>
 

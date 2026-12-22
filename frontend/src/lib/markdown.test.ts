@@ -102,6 +102,45 @@ describe("renderMarkdown", () => {
     expect(inline).toContain("data:image/png;base64");
   });
 
+  it("fetches a file in the project's assets folder from the application", () => {
+    const html = renderMarkdown(
+      "![shot](assets/images/shot.png)\n\n![doc form](../assets/images/other.png)",
+      { project: "/home/me/dev/alpha" },
+    );
+    const sources = [...html.matchAll(/src="([^"]*)"/g)].map((m) => m[1]);
+    expect(sources).toHaveLength(2);
+    for (const src of sources) {
+      expect(src.startsWith("/project-assets?")).toBe(true);
+      expect(src).toContain("project=%2Fhome%2Fme%2Fdev%2Falpha");
+    }
+    expect(sources[0]).toContain("file=assets%2Fimages%2Fshot.png");
+    expect(sources[1]).toContain("file=assets%2Fimages%2Fother.png");
+    expect(html).not.toContain("data-blocked-src");
+  });
+
+  it("blocks an asset reference that would leave the folder, or has no project", () => {
+    const escaped = renderMarkdown("![x](assets/../config.yml)", {
+      project: "/home/me/dev/alpha",
+    });
+    expect(escaped).toContain('data-blocked-src="assets/../config.yml"');
+    expect(escaped).not.toContain("project-assets");
+
+    // Without a project there is nowhere to fetch it from.
+    const homeless = renderMarkdown("![x](assets/images/shot.png)");
+    expect(homeless).toContain("data-blocked-src");
+    expect(homeless).not.toContain("project-assets");
+  });
+
+  it("hands a link to a non-image asset to the component to open", () => {
+    const html = renderMarkdown("[take](assets/videos/take.webm)", {
+      project: "/home/me/dev/alpha",
+    });
+    expect(html).toContain('data-asset="assets/videos/take.webm"');
+    expect(html).toContain('data-project="/home/me/dev/alpha"');
+    expect(html).toContain('href="#"');
+    expect(html).not.toContain("project-assets");
+  });
+
   it("resolves relative links inside a project", () => {
     const html = renderMarkdown(
       "[the spec](./docs/spec.md) and [up](../README.md)",

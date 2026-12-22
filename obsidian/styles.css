@@ -1,0 +1,238 @@
+.muster-backlog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-3);
+  height: 100%;
+}
+
+.muster-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-4-2);
+}
+
+.muster-bar input[type="search"] {
+  flex: 1 1 12rem;
+  max-width: 24rem;
+}
+
+.muster-bar select {
+  max-width: 16rem;
+}
+
+.muster-bar button {
+  margin-inline-start: auto;
+}
+
+.muster-project {
+  font-weight: var(--font-semibold);
+}
+
+.muster-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--size-4-2);
+  min-height: 0;
+}
+
+.muster-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-4-2);
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+details.muster-note {
+  display: block;
+}
+
+.muster-columns {
+  display: grid;
+  grid-auto-columns: minmax(15rem, 1fr);
+  grid-auto-flow: column;
+  flex: 1;
+  gap: var(--size-4-3);
+  min-height: 0;
+  overflow-x: auto;
+}
+
+.muster-column {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: var(--radius-m);
+  background: var(--background-secondary);
+}
+
+.muster-column.is-target {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: -2px;
+}
+
+.muster-column-head {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--size-4-2) var(--size-4-3);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-semibold);
+}
+
+.muster-count {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.muster-cards {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--size-4-2);
+  overflow-y: auto;
+  padding: var(--size-2-1) var(--size-4-2) var(--size-4-2);
+}
+
+.muster-cards > * {
+  flex-shrink: 0;
+}
+
+.muster-card {
+  padding: var(--size-4-2) var(--size-4-3);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--background-primary);
+  cursor: var(--cursor-link);
+}
+
+.muster-card:hover {
+  border-color: var(--background-modifier-border-hover);
+}
+
+.muster-card:focus-visible {
+  outline: 2px solid var(--background-modifier-border-focus);
+  outline-offset: 0;
+}
+
+.muster-card.is-dragged,
+.muster-card.is-busy {
+  opacity: 0.5;
+}
+
+.muster-card-top,
+.muster-meta,
+.muster-task-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-2-1) var(--size-4-2);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.muster-card-top {
+  justify-content: space-between;
+}
+
+.muster-priority[data-priority="high"],
+.muster-priority[data-priority="critical"] {
+  color: var(--text-error);
+}
+
+.muster-priority[data-priority="medium"] {
+  color: var(--text-warning);
+}
+
+.muster-title {
+  margin-block: var(--size-2-1);
+  font-size: var(--font-ui-medium);
+  line-height: var(--line-height-tight);
+  overflow-wrap: anywhere;
+}
+
+.muster-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-2-1);
+  --icon-size: var(--icon-xs);
+}
+
+.muster-progress > span {
+  display: inline-flex;
+}
+
+.muster-label {
+  padding-inline: var(--size-2-3);
+  border-radius: var(--radius-s);
+  background: var(--background-modifier-hover);
+}
+
+.modal.muster-task {
+  width: min(48rem, 92vw);
+}
+
+.muster-task.is-busy {
+  cursor: progress;
+}
+
+.muster-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  column-gap: var(--size-4-6);
+  margin-block: var(--size-4-2);
+}
+
+.muster-fields .setting-item {
+  padding-block: var(--size-4-1);
+  border: none;
+}
+
+.muster-fields .setting-item-control > * {
+  width: 11rem;
+}
+
+.muster-section {
+  margin-top: var(--size-4-4);
+}
+
+.muster-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.muster-section-head h3 {
+  margin: 0;
+  font-size: var(--font-ui-medium);
+}
+
+.muster-criterion {
+  display: flex;
+  align-items: baseline;
+  gap: var(--size-4-2);
+  padding-block: var(--size-2-1);
+}
+
+.muster-criterion input {
+  flex-shrink: 0;
+}
+
+.muster-comment {
+  margin-top: var(--size-4-2);
+  padding-inline-start: var(--size-4-3);
+  border-inline-start: 2px solid var(--background-modifier-border);
+}
+
+.muster-editor,
+.muster-task textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.muster-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--size-4-2);
+  margin-top: var(--size-4-2);
+}

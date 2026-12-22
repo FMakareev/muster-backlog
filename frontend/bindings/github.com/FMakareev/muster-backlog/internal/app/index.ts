@@ -14,6 +14,7 @@ export {
 
 export type {
     AnalyticsView,
+    AssetResult,
     BlockedView,
     BoardLayout,
     BulkChange,
@@ -30,11 +31,13 @@ export type {
     DraftView,
     EntityRef,
     FamilyView,
+    FilesDropped,
     FolderView,
     InitFolder,
     MilestoneView,
     NewDocumentInput,
     NewTaskInput,
+    PastedFile,
     Problem,
     ProjectChanged,
     ProjectEdit,

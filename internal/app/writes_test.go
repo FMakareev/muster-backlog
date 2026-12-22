@@ -10,6 +10,7 @@ import (
 
 	"github.com/FMakareev/muster-backlog/internal/app"
 	"github.com/FMakareev/muster-backlog/internal/backlogcli"
+	"github.com/FMakareev/muster-backlog/internal/testcli"
 )
 
 // realProject initialises a project through the CLI and returns its path.
@@ -210,5 +211,23 @@ func TestReloadKeepsStandingProblems(t *testing.T) {
 	if len(after) < len(before) {
 		t.Errorf("problems went from %d to %d across a reload: %+v -> %+v",
 			len(before), len(after), before, after)
+	}
+}
+
+// Backlog.md 2.0 asks for a confirmation before one name replaces another.
+// Typing over the name in the panel is that confirmation, on every version.
+func TestAnAssigneeCanBeReplacedAndCleared(t *testing.T) {
+	testcli.Require(t)
+	one := newProject(t, "one", map[string]string{"task-1 - a.md": task("TASK-1", "A", "To Do")})
+	s := startService(t, withRegistry(t, one))
+
+	for _, want := range []string{"@first", "@second", ""} {
+		if result := s.SetAssignee(one, "TASK-1", want); !result.OK {
+			t.Fatalf("SetAssignee(%q): %+v", want, result.Problem)
+		}
+		got := strings.Join(s.Tasks(app.QueryInput{})[0].Entity.Assignee, ",")
+		if got != want {
+			t.Errorf("assignee is %q, want %q", got, want)
+		}
 	}
 }

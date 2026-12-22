@@ -20,27 +20,40 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/FMakareev/muster-backlog/internal/quietexec"
 )
 
 // BinaryName is the CLI executable Muster looks for on PATH.
 const BinaryName = "backlog"
 
-// MinimumVersion is the oldest CLI this was verified against. The on-disk
-// format contract in the project documentation was derived from it.
+// MinimumVersion is the oldest CLI every write works on.
 //
-// It stays at 1.48.0 rather than following the newest release, because that is
-// the version the format was measured on and raising it would turn an
-// unmeasured claim into a hard requirement on someone else's machine.
+// It was 1.48.0, the version the format contract was measured on. That one
+// reads and edits tasks, but it cannot create a document or a decision the way
+// Muster asks, cannot clear a dependency or a reference, ignores an empty
+// assignee, and exits 0 when it promotes or archives a note it did not find.
+// The files 1.50.1 writes are byte-identical, so nothing is lost by asking for
+// it.
 //
-// RecommendedVersion is where the known differences stop mattering, and 1.48.0
-// carries one that does: `draft promote` and `draft archive` exit 0 there when
-// the id does not resolve, so a write that did nothing looks like a write that
-// worked. Muster does not rely on the exit code for those - it checks that the
-// note actually left the inbox - but the check exists because of this.
+// RecommendedVersion is what the tests run on and the README names.
 const (
-	MinimumVersion     = "1.48.0"
-	RecommendedVersion = "1.50.1"
+	MinimumVersion     = "1.50.1"
+	RecommendedVersion = "1.57.4"
 )
+
+// Where the CLI changed under a command Muster uses.
+const (
+	// completeRemoved is where `task complete` stopped existing.
+	completeRemoved = "1.54.0"
+	// versionTwo renamed `doc update`, dropped document types and the
+	// integration flags of init, and made replacing an assignee a confirmed
+	// act.
+	versionTwo = "2.0.0"
+)
+
+// AtLeast reports whether the resolved CLI is this version or newer.
+func (r *Runner) AtLeast(version string) bool { return atLeast(r.version, version) }
 
 // AtLeastRecommended reports whether the resolved CLI is new enough that none
 // of the known older behaviours apply.
@@ -94,7 +107,11 @@ func (e *CommandError) Unwrap() error { return e.Err }
 //
 // The zero value is not usable; call New.
 type Runner struct {
-	binary  string
+	binary string
+	// program and before are what is actually started: the binary itself, or
+	// what a Windows batch file wraps. See shim.go.
+	program string
+	before  []string
 	version string
 	timeout time.Duration
 
@@ -148,7 +165,17 @@ func NewAt(explicit string) (*Runner, error) {
 }
 
 func newAt(binary string) (*Runner, error) {
-	r := &Runner{binary: binary, timeout: DefaultTimeout, locks: map[string]*sync.Mutex{}}
+	r := &Runner{
+		binary: binary, program: binary,
+		timeout: DefaultTimeout, locks: map[string]*sync.Mutex{},
+	}
+	if isShim(binary) {
+		program, before, err := throughShim(binary)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %w", ErrNotInstalled, err)
+		}
+		r.program, r.before = program, before
+	}
 
 	out, err := r.run(context.Background(), "", "--version")
 	if err != nil {
@@ -200,11 +227,13 @@ func (r *Runner) run(ctx context.Context, dir string, args ...string) (string, e
 	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
-	cmd := exec.CommandContext(ctx, r.binary, args...)
+	full := append(append([]string{}, r.before...), args...)
+	cmd := exec.CommandContext(ctx, r.program, full...)
 	cmd.Dir = dir
 	// The CLI needs to find its own interpreter, which a desktop launcher's
 	// environment may not offer.
 	cmd.Env = Environment()
+	quietexec.Quiet(cmd)
 
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout

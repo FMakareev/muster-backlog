@@ -82,7 +82,8 @@ func (s *BoardService) SetPriority(projectPath, taskID, priority string) WriteRe
 func (s *BoardService) SetAssignee(projectPath, taskID, assignee string) WriteResult {
 	return s.editTask(projectPath, taskID, fmt.Sprintf("%s could not be reassigned", taskID),
 		func(cli *backlogcli.Runner) error {
-			return cli.SetAssignee(context.Background(), s.dataDirFor(projectPath), taskID, assignee)
+			// The panel shows who holds the task in the field being edited.
+			return cli.Reassign(context.Background(), s.dataDirFor(projectPath), taskID, assignee)
 		})
 }
 
@@ -262,6 +263,9 @@ type NewTaskInput struct {
 	Assignee           string   `json:"assignee"`
 	Labels             []string `json:"labels"`
 	AcceptanceCriteria []string `json:"acceptanceCriteria"`
+	// References are links and file paths, among them the files attached
+	// while the task was being written.
+	References []string `json:"references"`
 }
 
 // CreateResult reports what happened, including the id the CLI assigned so the
@@ -295,6 +299,7 @@ func (s *BoardService) CreateTask(input NewTaskInput) CreateResult {
 			Assignee:           input.Assignee,
 			Labels:             input.Labels,
 			AcceptanceCriteria: input.AcceptanceCriteria,
+			References:         input.References,
 		})
 
 	if s.store.Reload(input.Project) {

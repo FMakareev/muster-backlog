@@ -12,6 +12,7 @@ import (
 	"syscall"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"github.com/FMakareev/muster-backlog/internal/app"
 	"github.com/FMakareev/muster-backlog/internal/buildinfo"
@@ -61,16 +62,21 @@ func main() {
 	// can create one.
 	app.SetMark(mark)
 
+	board := app.NewBoardService()
+
 	a := application.New(application.Options{
 		Name:        "Muster",
 		Description: "A local-first desktop task manager over all your Backlog.md projects at once",
 		Icon:        mark,
 		Services: []application.Service{
 			application.NewService(app.NewService()),
-			application.NewService(app.NewBoardService()),
+			application.NewService(board),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
+			// The one route that reads the disk: a registered project's
+			// assets folder, for the images a task body points at.
+			Middleware: app.AssetMiddleware(board),
 		},
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
@@ -92,6 +98,19 @@ func main() {
 		MinHeight:        600,
 		BackgroundColour: application.NewRGB(15, 17, 21),
 		URL:              "/",
+		// Files dragged in from the desktop arrive as paths, so a recording
+		// is copied on disk rather than read through the window.
+		EnableFileDrop: true,
+	})
+
+	// A drop names the element it landed on; the field that owns that
+	// element takes the files from the event the service publishes.
+	window.OnWindowEvent(events.Common.WindowFilesDropped, func(event *application.WindowEvent) {
+		target := ""
+		if details := event.Context().DropTargetDetails(); details != nil {
+			target = details.ElementID
+		}
+		app.PublishDrop(event.Context().DroppedFiles(), target)
 	})
 
 	// Closing the window leaves the application resident when the tray

@@ -49,9 +49,19 @@
 
   const AGENTS = ["claude", "agents", "gemini", "copilot", "cursor"];
 
+  // Backlog.md 2.0 dropped its MCP server and the choice of files: what is
+  // left of the question is whether AGENTS.md gets a section or not.
+  let major = $state(0);
+  $effect(() => {
+    void BoardService.CLIVersion().then(
+      (version) => (major = Number.parseInt(version, 10) || 0),
+    );
+  });
+  const choosesFiles = $derived(major < 2);
+
   // 1.48.0 refuses agent instructions when AI integration is off, so the form
   // does not offer the combination rather than letting it fail after the fact.
-  const agentsAllowed = $derived(integrationMode !== "none");
+  const agentsAllowed = $derived(choosesFiles && integrationMode !== "none");
 
   async function look(value: string): Promise<void> {
     const mine = ++token;
@@ -291,38 +301,42 @@
           <select bind:value={integrationMode} aria-label="AI integration mode">
             <option value="">Default (cli)</option>
             <option value="cli">CLI instructions</option>
-            <option value="mcp">MCP server</option>
+            {#if choosesFiles}
+              <option value="mcp">MCP server</option>
+            {/if}
             <option value="none">None</option>
           </select>
           <span class={note}>How agents talk to Backlog.md.</span>
         </label>
       </div>
 
-      <div class="flex flex-col gap-1">
-        <span class={label}>Agent instruction files</span>
-        <div class="flex flex-wrap gap-1.5">
-          {#each AGENTS as agent (agent)}
-            <button
-              type="button"
-              class="min-h-6 rounded-[2px] border px-2 py-0.5 text-micro
-                     {agents.includes(agent)
-                ? 'border-chalk bg-ink text-chalk'
-                : 'border-rule text-chalk-dim hover:text-chalk'}
-                     {agentsAllowed ? '' : 'opacity-40'}"
-              aria-pressed={agents.includes(agent)}
-              disabled={!agentsAllowed}
-              onclick={() => toggleAgent(agent)}
-            >
-              {agent}
-            </button>
-          {/each}
+      {#if choosesFiles}
+        <div class="flex flex-col gap-1">
+          <span class={label}>Agent instruction files</span>
+          <div class="flex flex-wrap gap-1.5">
+            {#each AGENTS as agent (agent)}
+              <button
+                type="button"
+                class="min-h-6 rounded-[2px] border px-2 py-0.5 text-micro
+                       {agents.includes(agent)
+                  ? 'border-chalk bg-ink text-chalk'
+                  : 'border-rule text-chalk-dim hover:text-chalk'}
+                       {agentsAllowed ? '' : 'opacity-40'}"
+                aria-pressed={agents.includes(agent)}
+                disabled={!agentsAllowed}
+                onclick={() => toggleAgent(agent)}
+              >
+                {agent}
+              </button>
+            {/each}
+          </div>
+          <span class={note}>
+            {agentsAllowed
+              ? "Instruction files written into the project. None by default."
+              : "Backlog.md refuses instruction files when AI integration is none."}
+          </span>
         </div>
-        <span class={note}>
-          {agentsAllowed
-            ? "Instruction files written into the project. None by default."
-            : "Backlog.md refuses instruction files when AI integration is none."}
-        </span>
-      </div>
+      {/if}
 
       <div class="flex flex-col gap-1">
         <span class={label}>Git</span>

@@ -16,6 +16,7 @@ package testcli
 import (
 	"os"
 	"os/exec"
+	"strings"
 	"testing"
 )
 
@@ -35,4 +36,25 @@ func Require(t *testing.T) {
 			"green having tested nothing", RequireEnv)
 	}
 	t.Skip("the backlog CLI is not installed")
+}
+
+// InitArgs is a non-interactive `backlog init` that writes no agent files, in
+// the words of whichever CLI is installed: 2.0 replaced the flag that says so.
+func InitArgs(t *testing.T, name string) []string {
+	t.Helper()
+	args := []string{"init", name, "--defaults", "--no-git"}
+	if isOne(t) {
+		return append(args, "--integration-mode", "none")
+	}
+	return append(args, "--no-agent-instructions")
+}
+
+// isOne reports whether the installed CLI is a 1.x.
+func isOne(t *testing.T) bool {
+	t.Helper()
+	out, err := exec.Command("backlog", "--version").Output()
+	if err != nil {
+		t.Fatalf("backlog --version: %v", err)
+	}
+	return strings.HasPrefix(strings.TrimSpace(string(out)), "1.")
 }

@@ -22,9 +22,17 @@ An ordinary task manager — kanban with drag-and-drop, a sortable list, filters
 
 The documents viewer writes as well as reads. A document can be created in any project with its type and body, and edited afterwards — `doc update --content` replaces a document wholesale, so the editor holds the whole file and sends it as it stands. A decision can be created with its status, and there it stops: Backlog.md writes a skeleton with Context, Decision and Consequences headings and has no command that fills them in, so the viewer says the decision itself is written in the file rather than pretending to be an editor for it.
 
+The **roll** down the left edge is the muster itself: every registered project, counted, always in reach. Clicking one narrows the whole window to it and clicking it again gives the rest back. `[` folds the roll down to a rail when the width is worth more to the board — every project is still on it as a mark in its own colour, the focused one filled rather than outlined, so a board narrowed to one project never goes unexplained. Folded or open is a preference and outlives the window, because someone who wanted the width back wants it back tomorrow too.
+
 The **list** (`l`) is the mode for scanning rather than moving: sortable on every column, with the visible column set remembered, and subtasks kept under the task they belong to instead of sorting away from it. Ticking rows changes many at once.
 
 ![The task list across every project](.github/media/list.png)
+
+The **filters** (`f`) offer the values actually in use rather than everything the projects configure: a filter for a priority nothing carries is a filter that can only ever return nothing. Milestones are the exception to a flat list of values, because a milestone id is per-project and every project numbers from `m-0` — the author's own nine hold 44 milestones between them under fourteen ids. So a milestone is identified by its project and its id together, read by its title, and told apart by its project only where two projects have chosen the same words.
+
+Milestones also follow what you are looking at: focus a project in the roll and the panel offers that project's, and only that project's. They are read from the milestones themselves rather than scraped off the tasks, so one made to plan work nobody has written yet can still be filtered by, and one made while the window is open appears in it. What has work left in it comes first and what is finished comes last — most of a long-running backlog's milestones are done, and they are the ones you are least likely to want. A milestone chosen before the list narrowed stays in it, pressed: a filter you cannot see is a board that empties for no visible reason.
+
+**Search** (`/`) looks through tasks, drafts, documents, decisions and milestones of every project at once, and a number is taken for what it is: `42`, `#42` or `task-42` brings up TASK-42 from every project that has one — zero-padded or not — before the ids that merely begin with it and long before every title and date that happens to contain the digits. A prefix names the kind, so `doc-4` is a document and `m-4` a milestone. Words still rank titles first, then ids, then bodies, so a task is never outranked by a body that mentions it. The text filter on the board and the list matches an id as well as a title, for the same reason.
 
 The **figures** (`s`) are the ones the format already supports: how much is open, how much has no priority, how old it is, what is waiting on unfinished work, and what nobody has touched in a month — per project and across all of them.
 
@@ -32,11 +40,17 @@ The **figures** (`s`) are the ones the format already supports: how much is open
 
 The **Inbox** (`i`) is the drafts folder made visible. Backlog.md keeps drafts off the board by design, which is what makes capture cheap and also what makes an unread drafts folder the pile nobody looks at — so notes are listed oldest first, across every project, each saying how long it has waited, with the depth on the navigation itself. From there a note is promoted into a task, rewritten, moved to another project, or discarded into the archive.
 
-A task can be started from where it belongs: the plus on a board column, or a double-click on its empty space, opens the form on that column's status. The card itself is still refused — the board would add it in memory, showing a task the files do not have — so it appears when the CLI has written it.
+Every column header carries the number of cards below it, counted as shown — the focused project and the filters narrow it — so the size of a status is read from the header rather than by scrolling. It is a count and not a limit: Muster sets no WIP limit on the board. A task can be started from where it belongs: the plus on a board column, or a double-click on its empty space, opens the form on that column's status. The card itself is still refused — the board would add it in memory, showing a task the files do not have — so it appears when the CLI has written it.
 
 Capture is meant to cost nothing. The form starts on the project you are looking at, or the one your last note went to, or the first registered; `alt+[` and `alt+]` move between projects without leaving the text; a capture is confirmed in place and the form clears itself for the next thought rather than closing; and nothing typed is lost when the write cannot happen — the text stays where it is with the reason beside it.
 
-Notes are captured from the same form that makes tasks — one checkbox says whether it goes to the board or to the inbox — and a note carries everything Backlog.md lets a draft hold: description, labels, assignee, priority, type, milestone and acceptance criteria. Only a status is out of reach, because a draft's status is Draft, and the form says so rather than dropping it silently. Clicking a note opens it in the task panel to be read whole; promoting one opens the task it became, so a note can be finished in a single pass.
+The inbox itself carries the cheapest capture there is: one field and a project picker, always above the pile. The first line typed is the note's title, because Backlog.md captures a note by its title and refuses one without, and everything after it is the description; a first line longer than 80 characters gives a title cut at a word and the whole text kept as the description, so nothing is lost to the cut. Pressing `i` in the inbox puts the caret in the field, and the form shows that key rather than hiding it. Everything the other form learnt about capture applies here too — the project follows the one focused in the roll, `alt+[` and `alt+]` switch it from inside the text, `ctrl+enter` captures, the form clears and keeps focus, and a failed write keeps every word.
+
+A note often needs a picture more than it needs a paragraph, so the field takes files: paste a screenshot, drop a recording onto the text, or pick one with the button under the field. The file is copied into the project's own `backlog/assets/` folder — the place Backlog.md keeps such files, under `images/`, `videos/` or `files/` by kind, named with the date and a short tail so two screenshots called `image.png` never collide — and the text gets a line for it at the caret: `![image.png](assets/images/…)` for a picture, a plain link for anything else. The reference also goes out with the note as one of its `references`, so the file is still findable when the line is edited away, and a note rewritten in the inbox keeps every file it pointed at. The copy is the one write in Muster that does not go through the CLI, because the CLI has no command for it: Backlog.md's own guidance is to copy the file in and then reference it, which is exactly what happens. A note discarded afterwards leaves its file in `assets/`, and the pasted text is kept whole when the copy fails, with the reason beside it. The same bar sits under the description in the task form.
+
+Pictures a task points at are shown where the task is read — the pile, the panel, a document — fetched from the project's `assets/` folder and from nowhere else: a reference that climbs out of the folder is refused, and a reference without a project to look in is left as a visible gap. A recording or a document opens outside the window, with whatever the desktop opens such things with, from its line in the text or from the references list in the panel.
+
+Notes with more to them are captured from the same form that makes tasks — one checkbox says whether it goes to the board or to the inbox — and a note carries everything Backlog.md lets a draft hold: description, labels, assignee, priority, type, milestone and acceptance criteria. Only a status is out of reach, because a draft's status is Draft, and the form says so rather than dropping it silently. Clicking a note opens it in the task panel to be read whole; promoting one opens the task it became, so a note can be finished in a single pass.
 
 A note opens in the task panel to be read whole, and nothing more: every editing control there writes through `task edit`, which refuses a `DRAFT-` id, so a note gets the two things that do work — promote it, or rewrite it in the inbox — and the panel says why. Promoting from there opens the resulting task, editable.
 
@@ -50,7 +64,7 @@ Nothing is offered that half the selection would reject: status and priority are
 
 Comments are a conversation rather than a field, and the panel writes them as well as reads them. They are signed with whatever you set in Preferences, or with the name git already knows — and with neither, written unsigned, which is a state the format has rather than a name to invent.
 
-A task ends somewhere too. When one reaches its project's own last status it can be filed into `completed/`, where Backlog.md keeps finished work; any task can be archived, which is a soft delete rather than a delete; and any task can be sent back to the inbox as a note. Archived and completed tasks are off the board, the list, search and the figures — asking for nothing in particular means asking for the live ones.
+A task ends somewhere too. When one reaches its project's own last status it can be filed off the board, to where Backlog.md keeps finished work; any task can be archived, which is a soft delete rather than a delete; and any task can be sent back to the inbox as a note. Archived and completed tasks are off the board, the list, search and the figures — asking for nothing in particular means asking for the live ones.
 
 Where Backlog.md has a relationship, Muster shows it without inventing a shape for it. Subtasks are the case that tempts a redesign: a parent card says how many of its subtasks are finished and a subtask card says whose it is, but the board stays flat and the links live in the task panel. Nesting cards inside cards would cost more legibility across nine projects than the relationship is worth.
 
@@ -77,7 +91,7 @@ Muster is worth having when the answer to _what is happening across everything I
 
 ## Install
 
-Every release carries built packages for **Linux on x86_64**, produced by CI from the release commit rather than from anybody's machine. Pick the one your distribution speaks; they all install the same two programs, `muster` and `muster-mcp`.
+Every release carries built packages for **Linux on x86_64** and, from the release after 1.1.0, for **Windows on x86_64**, produced by CI from the release commit rather than from anybody's machine. Pick the one your distribution speaks; they all install the same two programs, `muster` and `muster-mcp`.
 
 ```sh
 # Debian, Ubuntu and derivatives
@@ -98,6 +112,16 @@ chmod +x muster-<version>-x86_64.AppImage
 ```
 
 Upgrading is the same command with the newer file; the packages replace the installed version in place. Your projects are not touched by any of it — Muster stores nothing but its own registry and settings under `~/.config/muster`, and the tasks themselves live in your repositories, written only through the `backlog` CLI.
+
+### Windows
+
+Run `muster-<version>-windows-amd64-setup.exe`. It installs for you alone, into `%LOCALAPPDATA%\Programs\Muster`, so it asks for no administrator. Where nothing may be installed, unpack `muster-<version>-windows-amd64.zip` anywhere and start `muster.exe`; keep `muster-mcp.exe` beside it, because that is where the application looks for it.
+
+Neither file is signed, so SmartScreen warns the first time: _More info_, then _Run anyway_. Compare the checksum first, with `Get-FileHash`.
+
+Two things have to be there. **WebView2** draws the window; Windows 11 has it and the installer fetches it where it is missing. **The Backlog.md CLI** does the writing: `npm install -g backlog.md`. npm installs it as a batch file, which cuts an argument at the first line break, so Muster reads the batch file and starts what is behind it directly.
+
+The Windows build is new and has not been used on a real machine by its author. It is built and checked from Linux; reports are welcome.
 
 ### Verify what you downloaded
 
@@ -122,7 +146,7 @@ See [Talking to an agent](#talking-to-an-agent) for what to do with it.
 
 ### What is not built
 
-**macOS and Windows.** Muster is a Wails application and the scaffolding for both is in the repository, but nothing builds them, nothing tests them, and no release carries them. Treat them as unknown rather than as unsupported.
+**macOS.** Muster is a Wails application and the scaffolding is in the repository, but nothing builds it, nothing tests it, and no release carries it. Treat it as unknown rather than as unsupported.
 
 **Linux on arm64.** Same: it may well build, and nobody has.
 
@@ -130,20 +154,22 @@ Building from source is covered below, and works anywhere the prerequisites do.
 
 ## Prerequisites
 
-| Requirement                                            | Version used                      |
-| :----------------------------------------------------- | :-------------------------------- |
-| [Go](https://go.dev)                                   | 1.25 or newer                     |
-| [Node.js](https://nodejs.org)                          | 24 or newer                       |
-| [pnpm](https://pnpm.io)                                | 11 or newer                       |
-| [Wails v3 CLI](https://v3.wails.io)                    | v3.0.0-beta.8                     |
-| [golangci-lint](https://golangci-lint.run)             | v2.13.1 (needed by the git hooks) |
-| [Backlog.md CLI](https://github.com/MrLesk/Backlog.md) | 1.48.0 minimum, 1.50.1 recommended (at runtime, not to build) |
+| Requirement                                            | Version used                                                                   |
+| :----------------------------------------------------- | :----------------------------------------------------------------------------- |
+| [Go](https://go.dev)                                   | 1.25 or newer                                                                  |
+| [Node.js](https://nodejs.org)                          | 24 or newer                                                                    |
+| [pnpm](https://pnpm.io)                                | 11 or newer                                                                    |
+| [Wails v3 CLI](https://v3.wails.io)                    | v3.0.0-beta.8                                                                  |
+| [golangci-lint](https://golangci-lint.run)             | v2.13.1 (needed by the git hooks)                                              |
+| [Backlog.md CLI](https://github.com/MrLesk/Backlog.md) | 1.50.1 minimum, 1.57.4 recommended, 2.0.5 supported (at runtime, not to build) |
 
 Muster looks for the CLI on PATH first and then in the places package managers install it — pnpm, npm, bun, cargo, `~/.local/bin` — because an application started from a desktop launcher does not inherit a shell's PATH, and neither does the CLI it runs: the binary pnpm installs is a shell script ending in `exec node`, and node is usually installed the same way. Both are handled.
 
 If none of that finds it, it asks your login shell — `$SHELL -lic 'command -v backlog'` — which reads the profile where the PATH entry was written in the first place. That costs about a second and a half, so it is the last thing tried and the answer is kept for the rest of the session; it is also what makes the search work for an install location nobody thought to list. If even the shell does not know, the message names every directory that was searched and says the shell was asked, and Preferences takes an explicit path.
 
-1.48.0 is the floor because that is the version the [format contract](<backlog/docs/doc-3 - Backlog.md-Format-Contract.md>) was measured against; 1.50.1 writes byte-identical files but reports two failures that 1.48.0 swallows, so it is what the author runs. Muster never relies on an exit code for a write whose result it can check.
+1.50.1 is the floor because it is the oldest version every write works on: 1.48.0 cannot create a document or a decision the way Muster asks, or clear a dependency, a reference or an assignee. The [format contract](<backlog/docs/doc-3 - Backlog.md-Format-Contract.md>) was measured on 1.48.0 and the files are byte-identical. Every write is tested against 1.57.4 and 2.0.5, and Muster speaks to each in its own commands: 1.54 removed `task complete`, and 2.0 renamed `doc update`, dropped document types and asks before one assignee replaces another. Muster never relies on an exit code for a write whose result it can check.
+
+**Backlog.md 2 upgrades a project's files the first time it runs in it**, and a write from Muster counts. Commit first, and read [its upgrade guide](https://github.com/MrLesk/Backlog.md/blob/main/MIGRATING-TO-2.0.md). It also refuses to finish a task whose acceptance criteria are not all ticked; Muster shows the refusal and leaves the card where it was.
 
 The Wails CLI installs itself:
 
@@ -221,7 +247,17 @@ Linux packages, if you want them rather than the bare binary:
 wails3 task package   # .deb, .rpm, .pkg.tar.zst and an AppImage into bin/
 ```
 
+The Windows installer, from Linux; it needs `makensis` (the `nsis` package) and nothing else:
+
+```sh
+wails3 task package GOOS=windows ARCH=amd64 INSTALL_SCOPE=user
+```
+
 Before trusting a build, walk the [smoke checklist](backlog/docs/doc-5%20-%20v0.1-smoke-checklist.md). It takes a few minutes and every step in it has failed at least once.
+
+## Inside Obsidian
+
+[`obsidian/`](obsidian/README.md) is a separate plugin that shows a Backlog.md board in a tab of a vault. It needs neither Muster nor a server: it reads the same files and writes through the same CLI.
 
 ## Talking to an agent
 
@@ -267,18 +303,18 @@ Point a client at the binary:
 
 For Claude Code, `claude mcp add --scope user muster -- /usr/local/bin/muster-mcp` does the same thing. No arguments: a client should not have to know a subcommand. Use the full path unless `muster-mcp` is on the PATH your client will have — which, for anything started from a desktop launcher, it very likely is not.
 
-| Tool | Answers |
-| :-- | :-- |
-| `list_projects` | every registered project, its task count by status, and the statuses, priorities and types it declares |
-| `list_tasks` | tasks across all projects or one, with the board's filters |
-| `get_task` | one task in full: body, criteria, plan, notes, references |
-| `search` | text across tasks, drafts, documents, decisions and milestones |
-| `list_milestones` | milestones with their progress |
-| `list_entities` | documents, decisions, drafts or milestones, with their bodies |
-| `create_task` | writes a task, or captures a note into the inbox |
-| `set_field` | status, priority, assignee or milestone, one task at a time |
-| `set_label` | adds or removes a label |
-| `set_section` | replaces a description, plan or notes |
+| Tool              | Answers                                                                                                |
+| :---------------- | :----------------------------------------------------------------------------------------------------- |
+| `list_projects`   | every registered project, its task count by status, and the statuses, priorities and types it declares |
+| `list_tasks`      | tasks across all projects or one, with the board's filters                                             |
+| `get_task`        | one task in full: body, criteria, plan, notes, references                                              |
+| `search`          | text across tasks, drafts, documents, decisions and milestones                                         |
+| `list_milestones` | milestones with their progress                                                                         |
+| `list_entities`   | documents, decisions, drafts or milestones, with their bodies                                          |
+| `create_task`     | writes a task, or captures a note into the inbox                                                       |
+| `set_field`       | status, priority, assignee or milestone, one task at a time                                            |
+| `set_label`       | adds or removes a label                                                                                |
+| `set_section`     | replaces a description, plan or notes                                                                  |
 
 Start with `list_projects`: ids and statuses are per-project, and nothing else makes sense without knowing which projects exist.
 

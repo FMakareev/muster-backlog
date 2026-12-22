@@ -1,7 +1,14 @@
 import { atom, computed } from "nanostores";
 import { BoardService } from "../../bindings/github.com/FMakareev/muster-backlog/internal/app";
 import { TaskView as TaskViewMode } from "../../bindings/github.com/FMakareev/muster-backlog/internal/settings/models";
-import { drafts, projects, settings as settingsStore, tasks } from "./board";
+import {
+  drafts,
+  milestoneKey,
+  milestones,
+  projects,
+  settings as settingsStore,
+  tasks,
+} from "./board";
 import type { ScreenID } from "./screens";
 
 /** Which screen is showing. */
@@ -98,6 +105,25 @@ export async function cycleGrouping(): Promise<void> {
     ...current,
     groupBy: groupCycle[(at + 1) % groupCycle.length],
   };
+  settingsStore.set(next);
+  await BoardService.SaveSettings(next);
+}
+
+/**
+ * Whether the project roll is shown as a rail rather than in full.
+ *
+ * The roll used never to collapse, on the grounds that a registered project
+ * should always be on screen. The rail keeps that promise at a twelfth of the
+ * width: every project is still there, still focusable, and the focused one is
+ * still marked. What goes is the reading of the names and the counts, which is
+ * what the width was being spent on.
+ */
+export const rollCollapsed = computed(settingsStore, (s) => s.rollCollapsed);
+
+/** Collapse the roll to the rail, or open it again, and remember which. */
+export async function toggleRoll(): Promise<void> {
+  const current = settingsStore.get();
+  const next = { ...current, rollCollapsed: !current.rollCollapsed };
   settingsStore.set(next);
   await BoardService.SaveSettings(next);
 }
@@ -237,6 +263,11 @@ export interface Filters {
   priorities: string[];
   types: string[];
   labels: string[];
+  /**
+   * Milestone keys from `milestoneKey`, not the values a task file carries.
+   * Ids repeat in every project, so a raw value cannot say which milestone is
+   * meant. Anything setting this has to build the key.
+   */
   milestones: string[];
   text: string;
 }
@@ -302,13 +333,16 @@ export const showFilters = atom<boolean>(false);
  * drifting apart the moment one of them changes.
  */
 export const visibleTasks = computed(
-  [tasks, focusedProject, filters],
-  (all, focused, f) => {
+  [tasks, focusedProject, filters, milestones],
+  (all, focused, f, known) => {
     const matches = (values: string[], value: string) =>
       values.length === 0 ||
       values.some((v) => v.toLowerCase() === (value ?? "").toLowerCase());
 
     const needle = f.text.trim().toLowerCase();
+    // A number typed into the field is an id as often as a word in a title,
+    // so both are looked at; a leading # is how people write an id.
+    const idNeedle = needle.replace(/^#/, "");
 
     return all.filter((task) => {
       if (focused && task.project !== focused) return false;
@@ -316,7 +350,15 @@ export const visibleTasks = computed(
       if (!matches(f.statuses, e.Status)) return false;
       if (!matches(f.priorities, e.Priority)) return false;
       if (!matches(f.types, e.Type)) return false;
-      if (!matches(f.milestones, e.Milestone)) return false;
+      // Milestones are matched on their identity rather than on the value in
+      // the file: the ids repeat in every project, so a raw comparison keeps
+      // the m-0 of six projects at once.
+      if (
+        f.milestones.length > 0 &&
+        !f.milestones.includes(milestoneKey(task.project, e.Milestone, known))
+      ) {
+        return false;
+      }
       if (
         f.labels.length > 0 &&
         !(e.Labels ?? []).some((l) =>
@@ -325,7 +367,13 @@ export const visibleTasks = computed(
       ) {
         return false;
       }
-      if (needle && !e.Title.toLowerCase().includes(needle)) return false;
+      if (
+        needle &&
+        !e.Title.toLowerCase().includes(needle) &&
+        !(idNeedle && task.id.toLowerCase().includes(idNeedle))
+      ) {
+        return false;
+      }
       return true;
     });
   },

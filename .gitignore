@@ -12,6 +12,9 @@ frontend/dist/*
 # it: a real build runs the frontend build first and fills the directory.
 !frontend/dist/.gitkeep
 
+# The built Obsidian plugin
+obsidian/dist
+
 # Dependencies (root and every workspace package)
 node_modules
 
@@ -25,3 +28,4 @@ build/linux/appimage/build
 # everyone clones.
 build/linux/appimage/muster
 build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
+build/windows/info.stamped.json

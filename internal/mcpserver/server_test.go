@@ -29,7 +29,7 @@ func bench(t *testing.T) (*mcp.ClientSession, string) {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		run(t, dir, "init", name, "--defaults", "--no-git", "--integration-mode", "none")
+		run(t, dir, testcli.InitArgs(t, name)...)
 		paths = append(paths, dir)
 	}
 	run(t, paths[0], "task", "create", "First in alpha", "--priority", "high")

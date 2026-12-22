@@ -106,15 +106,17 @@
   </label>
 
   {#if kind === "document"}
-    <label class="flex flex-col gap-1">
-      <span class={label}>Type</span>
-      <select bind:value={type} aria-label="Type">
-        <option value="">Backlog.md's default</option>
-        {#each types as value (value)}
-          <option {value}>{value}</option>
-        {/each}
-      </select>
-    </label>
+    {#if types.length > 0}
+      <label class="flex flex-col gap-1">
+        <span class={label}>Type</span>
+        <select bind:value={type} aria-label="Type">
+          <option value="">Backlog.md's default</option>
+          {#each types as value (value)}
+            <option {value}>{value}</option>
+          {/each}
+        </select>
+      </label>
+    {/if}
 
     <label class="flex flex-col gap-1">
       <span class={label}>Sub-path</span>

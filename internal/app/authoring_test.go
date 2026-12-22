@@ -21,8 +21,7 @@ func initialised(t *testing.T, name string) string {
 	if err := os.MkdirAll(root, 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
-	cmd := exec.Command("backlog", "init", name, "--defaults", "--no-git",
-		"--integration-mode", "none")
+	cmd := exec.Command("backlog", testcli.InitArgs(t, name)...)
 	cmd.Dir = root
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("backlog init: %v\n%s", err, out)
@@ -76,7 +75,7 @@ func TestCreatingADocumentWithItsBody(t *testing.T) {
 
 	body := read(t, filepath.Join(one, "backlog", "docs"), "How-this-works")
 	switch {
-	case !strings.Contains(body, "type: guide"):
+	case len(s.DocumentTypes()) > 0 && !strings.Contains(body, "type: guide"):
 		t.Errorf("the type did not reach the CLI:\n%s", body)
 	case !strings.Contains(body, "In **two** calls"):
 		t.Errorf("the content was not written:\n%s", body)
@@ -124,7 +123,8 @@ func TestEditingADocumentReplacesTheWholeBody(t *testing.T) {
 		t.Fatalf("UpdateDocument: %+v", result.Problem)
 	}
 
-	body := read(t, filepath.Join(one, "backlog", "docs"), "doc-1")
+	// The only document there. 2.0 leaves the id out of the file's name.
+	body := read(t, filepath.Join(one, "backlog", "docs"), ".md")
 	switch {
 	case strings.Contains(body, "First version"):
 		t.Errorf("the old body survived:\n%s", body)
@@ -132,7 +132,7 @@ func TestEditingADocumentReplacesTheWholeBody(t *testing.T) {
 		t.Errorf("the new body is missing:\n%s", body)
 	case !strings.Contains(body, "title: Settled notes"):
 		t.Errorf("the title did not change:\n%s", body)
-	case !strings.Contains(body, "type: specification"):
+	case len(s.DocumentTypes()) > 0 && !strings.Contains(body, "type: specification"):
 		t.Errorf("the type did not change:\n%s", body)
 	}
 }
@@ -152,7 +152,7 @@ func TestCreatingADecisionWritesTheSkeleton(t *testing.T) {
 		t.Error("the new decision's id was not reported")
 	}
 
-	body := read(t, filepath.Join(one, "backlog", "decisions"), "decision-1")
+	body := read(t, filepath.Join(one, "backlog", "decisions"), ".md")
 	for _, want := range []string{"status: accepted", "## Context", "## Decision", "## Consequences"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %q from the decision:\n%s", want, body)

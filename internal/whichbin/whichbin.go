@@ -138,6 +138,8 @@ func dirs() []string {
 		case "windows":
 			add(
 				filepath.Join(os.Getenv("APPDATA"), "npm"),
+				filepath.Join(os.Getenv("LOCALAPPDATA"), "pnpm"),
+				filepath.Join(os.Getenv("LOCALAPPDATA"), "pnpm", "bin"),
 				filepath.Join(os.Getenv("LOCALAPPDATA"), "Microsoft", "WindowsApps"),
 				filepath.Join(os.Getenv("LOCALAPPDATA"), "Programs", "*", "bin"),
 				filepath.Join(os.Getenv("LOCALAPPDATA"), "Programs", "*"),
@@ -177,6 +179,9 @@ func dirs() []string {
 	}
 	return out
 }
+
+// In reports the full path of a runnable name inside one directory.
+func In(dir, name string) (string, bool) { return executableIn(dir, name) }
 
 // executableIn reports the full path of name inside dir, if something runnable
 // is there. On Windows the name carries an extension, and PATHEXT says which.

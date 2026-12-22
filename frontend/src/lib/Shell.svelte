@@ -11,6 +11,7 @@
     showFilters,
     showSearch,
     showSettings,
+    toggleRoll,
   } from "./ui";
   import { dismiss, notices } from "./notices";
   import ProjectRoll from "./ProjectRoll.svelte";
@@ -67,6 +68,11 @@
     if (event.key === ",") {
       event.preventDefault();
       showSettings.set(!showSettings.get());
+      return;
+    }
+    if (event.key === "[") {
+      event.preventDefault();
+      void toggleRoll();
       return;
     }
 

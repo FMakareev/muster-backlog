@@ -180,6 +180,9 @@ type DraftEdit struct {
 	Milestone   string   `json:"milestone"`
 	// AcceptanceCriteria are added in order, as items.
 	AcceptanceCriteria []string `json:"acceptanceCriteria"`
+	// References are links and file paths, among them the files attached to
+	// the note, which live under the project's assets folder.
+	References []string `json:"references"`
 	// Project is where the draft should end up. Empty means where it is.
 	Project string `json:"project"`
 }
@@ -195,6 +198,7 @@ func (e DraftEdit) asNewTask() backlogcli.NewTask {
 		Assignee:           strings.TrimSpace(e.Assignee),
 		Labels:             e.Labels,
 		AcceptanceCriteria: e.AcceptanceCriteria,
+		References:         e.References,
 	}
 }
 

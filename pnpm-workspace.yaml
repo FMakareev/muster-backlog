@@ -1,5 +1,6 @@
 packages:
   - frontend
+  - obsidian
 
 # What to do about a dependency's own install scripts. pnpm blocks them by
 # default and refuses to finish the install until the manifest decides, which
@@ -12,3 +13,5 @@ packages:
 # script from running on every install.
 allowBuilds:
   lefthook: false
+  # esbuild's only checks that its binary runs; the binary is a dependency.
+  esbuild: false

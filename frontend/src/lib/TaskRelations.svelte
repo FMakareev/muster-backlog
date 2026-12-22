@@ -1,6 +1,7 @@
 <script lang="ts">
   import { BoardService } from "../../bindings/github.com/FMakareev/muster-backlog/internal/app";
   import type { TaskView } from "../../bindings/github.com/FMakareev/muster-backlog/internal/app/models";
+  import { assetRef } from "./assets";
   import { refresh } from "./board";
   import { notify } from "./notices";
 
@@ -99,6 +100,18 @@
     await refresh();
   }
 
+  /** Open a file in the project's assets folder outside the window. */
+  async function openAsset(ref: string): Promise<void> {
+    const result = await BoardService.OpenAsset(task.project, ref);
+    if (!result.ok) {
+      notify(
+        result.problem
+          ? `${result.problem.title}: ${result.problem.detail}`
+          : `${ref} could not be opened.`,
+      );
+    }
+  }
+
   const empty = $derived(
     fields.filter((f) => f.read(task).length === 0 && editing !== f.key),
   );
@@ -168,6 +181,17 @@
                 >
                   {value}
                 </span>
+              {:else if field.key === "references" && assetRef(value)}
+                <!-- A file in the project's assets folder opens outside the
+                     window, with whatever the desktop opens it with. -->
+                <button
+                  type="button"
+                  class="border-b border-chalk-faint font-mono text-data text-chalk hover:border-chalk"
+                  title="Open outside the window"
+                  onclick={() => openAsset(value)}
+                >
+                  {value}
+                </button>
               {:else}
                 <span class="font-mono text-data text-chalk-dim">{value}</span>
               {/if}

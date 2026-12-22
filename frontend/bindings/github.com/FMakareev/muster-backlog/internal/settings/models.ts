@@ -42,6 +42,16 @@ export interface Settings {
     "scalePercent": number;
 
     /**
+     * RollCollapsed leaves the project roll shown as a narrow rail.
+     * 
+     * The roll is fourteen rem of permanent width, and on a narrow window that
+     * is the difference between a readable board and a cramped one. Kept here
+     * rather than in the window, because a person who wants the width back
+     * wants it back every morning, not once per launch.
+     */
+    "rollCollapsed": boolean;
+
+    /**
      * Author is the name a comment is signed with.
      * 
      * Empty means ask git, which is where a person's name already is and what

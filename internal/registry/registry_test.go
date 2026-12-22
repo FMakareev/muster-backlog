@@ -266,6 +266,7 @@ func TestAPathIsAbbreviatedForShowing(t *testing.T) {
 func TestTheRegistryIsFoundWhenTheConfigDirectoryIsRedirected(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // the same thing on Windows
 
 	real := filepath.Join(home, ".config", "muster", "projects.yml")
 	if err := os.MkdirAll(filepath.Dir(real), 0o755); err != nil {
@@ -302,6 +303,7 @@ func TestTheRegistryIsFoundWhenTheConfigDirectoryIsRedirected(t *testing.T) {
 func TestTheRegistryCanBeNamedOutright(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // the same thing on Windows
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "somewhere-else"))
 
 	named := filepath.Join(home, "elsewhere", "registry.yml")

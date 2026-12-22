@@ -25,6 +25,29 @@ export interface AnalyticsView {
 }
 
 /**
+ * AssetResult is what storing a file answers with.
+ */
+export interface AssetResult {
+    "ok": boolean;
+
+    /**
+     * Ref is how the file is referred to from now on: `assets/...`.
+     */
+    "ref": string;
+
+    /**
+     * Name is the file's original name, for the link text.
+     */
+    "name": string;
+
+    /**
+     * Kind is image, video or file.
+     */
+    "kind": string;
+    "problem": Problem | null;
+}
+
+/**
  * BlockedView is a task waiting on something unfinished.
  */
 export interface BlockedView {
@@ -185,6 +208,12 @@ export interface DraftEdit {
     "acceptanceCriteria": string[] | null;
 
     /**
+     * References are links and file paths, among them the files attached to
+     * the note, which live under the project's assets folder.
+     */
+    "references": string[] | null;
+
+    /**
      * Project is where the draft should end up. Empty means where it is.
      */
     "project": string;
@@ -254,6 +283,22 @@ export interface FamilyView {
      */
     "done": number;
     "total": number;
+}
+
+/**
+ * FilesDropped is the payload of EventFilesDropped.
+ */
+export interface FilesDropped {
+    /**
+     * Files are absolute paths on this machine.
+     */
+    "files": string[] | null;
+
+    /**
+     * Target is the id of the element the files were dropped on, empty when
+     * they landed nowhere in particular.
+     */
+    "target": string;
 }
 
 /**
@@ -378,6 +423,24 @@ export interface NewTaskInput {
     "assignee": string;
     "labels": string[] | null;
     "acceptanceCriteria": string[] | null;
+
+    /**
+     * References are links and file paths, among them the files attached
+     * while the task was being written.
+     */
+    "references": string[] | null;
+}
+
+/**
+ * PastedFile is a file the window received from the clipboard.
+ * 
+ * Bytes do not cross the bridge as bytes, so the content is base64. That is
+ * fine for a screenshot, which is what a paste is; a recording comes in as a
+ * path through StoreFile instead.
+ */
+export interface PastedFile {
+    "name": string;
+    "data": string;
 }
 
 /**

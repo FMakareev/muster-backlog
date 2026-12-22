@@ -25,8 +25,45 @@ func (r *Runner) SetPriority(ctx context.Context, dir, taskID, priority string) 
 }
 
 // SetAssignee replaces a task's assignee.
+//
+// From 2.0 the CLI refuses to replace somebody who is already there until the
+// command is repeated with a revision it prints. That refusal comes back from
+// here as it is: a caller that has not shown anybody the current holder has no
+// business overriding it. One that has uses Reassign.
 func (r *Runner) SetAssignee(ctx context.Context, dir, taskID, assignee string) error {
-	return r.edit(ctx, dir, taskID, "-a", assignee)
+	return r.edit(ctx, dir, taskID, r.assigneeArgs(assignee)...)
+}
+
+// Reassign replaces a task's assignee on behalf of a person who can see who
+// holds it now.
+//
+// The confirmation 2.0 asks for is "look at the holder, then say so again",
+// and someone typing over a name in a field has done both. The revision is the
+// CLI's own, so a task that changes hands between the two calls is still
+// refused.
+func (r *Runner) Reassign(ctx context.Context, dir, taskID, assignee string) error {
+	args := r.assigneeArgs(assignee)
+	err := r.edit(ctx, dir, taskID, args...)
+	var refused *CommandError
+	if !errors.As(err, &refused) {
+		return err
+	}
+	match := takeOver.FindStringSubmatch(refused.Stderr + refused.Stdout)
+	if match == nil {
+		return err
+	}
+	return r.edit(ctx, dir, taskID, append(args, "--take-over", match[1])...)
+}
+
+var takeOver = regexp.MustCompile(`--take-over ([0-9a-f]+)`)
+
+// assigneeArgs says "nobody" the way this CLI understands it: 2.0 rejects an
+// empty value and has a flag for it, 1.x has only the empty value.
+func (r *Runner) assigneeArgs(assignee string) []string {
+	if strings.TrimSpace(assignee) == "" && r.AtLeast(versionTwo) {
+		return []string{"--clear-assignees"}
+	}
+	return []string{"-a", assignee}
 }
 
 // SetMilestone assigns a task to a milestone.
@@ -174,7 +211,9 @@ func (r *Runner) CreateDocument(ctx context.Context, dir string, doc NewDocument
 		return "", fmt.Errorf("a document needs a title")
 	}
 	args := []string{"doc", "create", title, "--plain"}
-	args = appendIf(args, "-t", doc.Type)
+	if r.HasDocumentTypes() {
+		args = appendIf(args, "-t", doc.Type)
+	}
 	args = appendIf(args, "-p", doc.Path)
 
 	out, err := r.Exec(ctx, dir, args...)
@@ -203,18 +242,36 @@ type DocumentEdit struct {
 	SetContent bool
 }
 
+// HasDocumentTypes reports whether documents have a type at all. 2.0 removed
+// the field along with the flag that set it, and rejects the flag.
+func (r *Runner) HasDocumentTypes() bool { return !r.AtLeast(versionTwo) }
+
 // UpdateDocument changes a document.
+//
+// The command is `doc update` in 1.x and `doc edit` in 2.0, with no version
+// that accepts both.
 func (r *Runner) UpdateDocument(ctx context.Context, dir, docID string, edit DocumentEdit) error {
 	if strings.TrimSpace(docID) == "" {
 		return fmt.Errorf("no document id given")
 	}
-	args := []string{"doc", "update", docID}
-	args = appendIf(args, "--title", edit.Title)
-	args = appendIf(args, "-t", edit.Type)
-	if tags := joinValues(edit.Tags); tags != "" {
-		args = append(args, "--tags", tags)
+	two := r.AtLeast(versionTwo)
+	verb, tagsFlag := "update", "--tags"
+	if two {
+		verb, tagsFlag = "edit", "--label"
 	}
-	if edit.SetContent {
+	args := []string{"doc", verb, docID}
+	args = appendIf(args, "--title", edit.Title)
+	if r.HasDocumentTypes() {
+		args = appendIf(args, "-t", edit.Type)
+	}
+	if tags := joinValues(edit.Tags); tags != "" {
+		args = append(args, tagsFlag, tags)
+	}
+	switch {
+	case edit.SetContent && two && strings.TrimSpace(edit.Content) == "":
+		// 2.0 refuses blank content and has a flag for meaning it.
+		args = append(args, "--clear-content")
+	case edit.SetContent:
 		args = append(args, "--content", edit.Content)
 	}
 	if len(args) == 3 {
@@ -343,13 +400,18 @@ func trimmed(values []string) []string {
 	return kept
 }
 
-// CompleteTask moves a finished task into completed/.
+// CompleteTask takes a finished task off the board.
 //
-// The CLI refuses anything that is not at its project's own last declared
-// status - not the literal word "Done", which was worth checking: a project
-// whose statuses end in "Shipped" completes a Shipped task and refuses the
-// others. So the interface can offer this exactly when it will work.
+// Until 1.54.0 that was a command of its own, which moved the file into
+// completed/ and refused anything short of the project's own last declared
+// status - not the literal word "Done". 1.54.0 removed it: `task archive` is
+// the one way off the board now, and it takes a task in any status. So the
+// refusal is no longer the CLI's to make, and a caller that means "finished"
+// has to check that itself.
 func (r *Runner) CompleteTask(ctx context.Context, dir, taskID string) error {
+	if r.AtLeast(completeRemoved) {
+		return r.ArchiveTask(ctx, dir, taskID)
+	}
 	_, err := r.Exec(ctx, dir, "task", "complete", taskID)
 	return err
 }
@@ -448,15 +510,25 @@ func (r *Runner) Init(ctx context.Context, dir string, opts InitOptions) error {
 	if opts.NoGit {
 		args = append(args, "--no-git")
 	}
-	if opts.AgentInstructions != "" {
-		args = append(args, "--agent-instructions", opts.AgentInstructions)
-	}
-	if opts.IntegrationMode != "" {
-		args = append(args, "--integration-mode", opts.IntegrationMode)
-	}
+	args = append(args, r.integrationArgs(opts)...)
 
 	_, err := r.Exec(ctx, dir, args...)
 	return err
+}
+
+// integrationArgs says what to do about agents in this CLI's own words.
+//
+// 2.0 removed the MCP server and the choice of files, and with them both
+// flags: what is left is whether AGENTS.md gets a section or not.
+func (r *Runner) integrationArgs(opts InitOptions) []string {
+	if r.AtLeast(versionTwo) {
+		if opts.IntegrationMode == "none" || opts.AgentInstructions == "none" {
+			return []string{"--no-agent-instructions"}
+		}
+		return nil
+	}
+	args := appendIf(nil, "--agent-instructions", opts.AgentInstructions)
+	return appendIf(args, "--integration-mode", opts.IntegrationMode)
 }
 
 // edit is the shared shape of every task mutation.
@@ -488,6 +560,9 @@ type NewTask struct {
 	Parent string
 	// DependsOn are task ids in the same project.
 	DependsOn []string
+	// References are links or file paths the task points at, including the
+	// files stored under the project's assets folder.
+	References []string
 	// Draft writes the file into drafts/ instead of tasks/, with a DRAFT id
 	// and status Draft.
 	//
@@ -533,6 +608,9 @@ func (r *Runner) CreateTask(ctx context.Context, dir string, task NewTask) (stri
 		if strings.TrimSpace(criterion) != "" {
 			args = append(args, "--ac", criterion)
 		}
+	}
+	for _, ref := range trimmed(task.References) {
+		args = append(args, "--ref", ref)
 	}
 
 	out, err := r.Exec(ctx, dir, args...)

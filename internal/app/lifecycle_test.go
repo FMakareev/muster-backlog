@@ -55,14 +55,19 @@ func TestCompletingMovesAFinishedTaskOutOfTheWay(t *testing.T) {
 	if got := liveTitles(s.Tasks(app.QueryInput{})); strings.Join(got, ",") != "Open" {
 		t.Errorf("the board still holds %v", got)
 	}
-	// Moved, not deleted: Backlog.md keeps finished work in completed/.
-	entries, err := os.ReadDir(filepath.Join(one, "backlog", "completed"))
-	if err != nil || len(entries) != 1 {
-		t.Fatalf("nothing in completed/: %v %v", entries, err)
+	// Moved, not deleted. Where to has changed twice: completed/ until 1.54,
+	// archive/tasks until 2.0, completed/ again since.
+	kept := 0
+	for _, dir := range []string{"completed", filepath.Join("archive", "tasks")} {
+		entries, _ := os.ReadDir(filepath.Join(one, "backlog", dir))
+		kept += len(entries)
+	}
+	if kept != 1 {
+		t.Fatalf("the finished task is in %d places off the board, want one", kept)
 	}
 
-	// And a task that is not at its project's last status is refused, with the
-	// CLI's own reason rather than a guess.
+	// And a task that is not at its project's last status is refused. Muster
+	// checks this itself, because `task archive` would take it.
 	result := s.CompleteTask(one, "TASK-2")
 	if result.OK {
 		t.Fatal("an unfinished task was completed")

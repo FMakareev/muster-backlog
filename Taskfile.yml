@@ -47,12 +47,15 @@ tasks:
       - golangci-lint fmt --diff
       - '{{.PACKAGE_MANAGER}} --dir frontend run lint'
       - '{{.PACKAGE_MANAGER}} --dir frontend run check'
+      - '{{.PACKAGE_MANAGER}} --dir obsidian run lint'
+      - '{{.PACKAGE_MANAGER}} --dir obsidian run check'
 
   test:
     summary: Runs every test in the repository
     cmds:
       - go test {{if .EXTRA_TAGS}}-tags {{.EXTRA_TAGS}} {{end}}./...
       - '{{.PACKAGE_MANAGER}} --dir frontend run test'
+      - '{{.PACKAGE_MANAGER}} --dir obsidian run test'
 
   lint:fix:
     summary: Applies every available autofix across the repository
@@ -60,6 +63,12 @@ tasks:
       - golangci-lint fmt
       - golangci-lint run --fix
       - '{{.PACKAGE_MANAGER}} --dir frontend run lint:fix'
+      - '{{.PACKAGE_MANAGER}} --dir obsidian run lint:fix'
+
+  obsidian:
+    summary: Builds the Obsidian plugin into obsidian/dist, and into a vault with VAULT=<absolute path>
+    cmds:
+      - '{{.PACKAGE_MANAGER}} --dir obsidian run build{{if .VAULT}} --vault "{{.VAULT}}"{{end}}'
 
   build:
     summary: Builds the application

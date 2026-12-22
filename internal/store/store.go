@@ -454,9 +454,16 @@ type Hit struct {
 
 // Search looks through every entity of every project.
 //
-// Titles rank above bodies, because someone typing a few words is far more
-// often reaching for a task they remember by name than for a phrase buried in
-// a description.
+// A number comes first: someone who types 42 is reaching for TASK-42, in
+// whichever project has one, and not for every title and date that happens
+// to contain those digits. So an id-shaped query - a bare number, #42,
+// task-42, doc-4 - ranks the entities with that id first, exact before
+// merely beginning with it, and then the ordinary pass follows.
+//
+// In that pass titles rank above ids and ids above bodies: a few typed words
+// are far more often a remembered name than a phrase buried in a
+// description, and a task should never be outranked by a body that mentions
+// it. Every entity appears once, under the best field it matched.
 func (s *Store) Search(text string, limit int) []Hit {
 	needle := strings.ToLower(strings.TrimSpace(text))
 	if needle == "" {
@@ -465,11 +472,12 @@ func (s *Store) Search(text string, limit int) []Hit {
 	if limit <= 0 {
 		limit = 100
 	}
+	byID, idShaped := parseIDQuery(needle)
 
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	var titles, bodies []Hit
+	var exact, partial, titles, ids, bodies []Hit
 	kinds := []backlog.Kind{
 		backlog.KindTask, backlog.KindDraft, backlog.KindDocument,
 		backlog.KindDecision, backlog.KindMilestone,
@@ -482,28 +490,40 @@ func (s *Store) Search(text string, limit int) []Hit {
 		}
 		for _, kind := range kinds {
 			for _, e := range entitiesOfKind(state.Scanned, kind) {
+				hit := Hit{Item: item(state, e), Field: "id", Excerpt: e.ID}
+				if idShaped {
+					switch idRank(byID, e.ID) {
+					case 0:
+						exact = append(exact, hit)
+						continue
+					case 1:
+						partial = append(partial, hit)
+						continue
+					}
+				}
 				if strings.Contains(strings.ToLower(e.Title), needle) {
 					titles = append(titles, Hit{
 						Item: item(state, e), Field: "title", Excerpt: e.Title,
 					})
 					continue
 				}
+				if strings.Contains(strings.ToLower(e.ID), needle) {
+					ids = append(ids, hit)
+					continue
+				}
 				if excerpt, found := excerptAround(e.Body, needle); found {
 					bodies = append(bodies, Hit{
 						Item: item(state, e), Field: "body", Excerpt: excerpt,
-					})
-					continue
-				}
-				if strings.Contains(strings.ToLower(e.ID), needle) {
-					titles = append(titles, Hit{
-						Item: item(state, e), Field: "id", Excerpt: e.ID,
 					})
 				}
 			}
 		}
 	}
 
-	out := append(titles, bodies...)
+	out := make([]Hit, 0, len(exact)+len(partial)+len(titles)+len(ids)+len(bodies))
+	for _, group := range [][]Hit{exact, partial, titles, ids, bodies} {
+		out = append(out, group...)
+	}
 	if len(out) > limit {
 		out = out[:limit]
 	}

@@ -17,7 +17,7 @@ body:
       description: Paste what the copy button in Preferences gives you.
       placeholder: |
         Muster 0.1.0
-        Backlog.md CLI 1.50.1
+        Backlog.md CLI 1.57.4
       render: text
     validations:
       required: true
