@@ -29,7 +29,7 @@ This repository uses [Conventional Commits](https://www.conventionalcommits.org/
 
 A scope names the part of the product the change belongs to. It is optional — a repository-wide chore has no meaningful scope — but when present it must be one of:
 
-`app`, `parser`, `store`, `watcher`, `cli`, `board`, `list`, `task`, `inbox`, `docs-view`, `analytics`, `search`, `projects`, `mcp`, `ui`, `deps`, `release`
+`app`, `parser`, `store`, `watcher`, `cli`, `board`, `list`, `task`, `inbox`, `docs-view`, `analytics`, `search`, `projects`, `mcp`, `obsidian`, `ui`, `deps`, `release`
 
 The vocabulary is closed on purpose. If a change genuinely does not fit, add the scope to `commitlint.config.js` in the same commit rather than reaching for an approximation.
 

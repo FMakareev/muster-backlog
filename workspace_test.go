@@ -24,7 +24,7 @@ import (
 // because one package can provide a differently named binary — @commitlint/cli
 // provides `commitlint`.
 func TestEveryScriptRunsSomethingTheWorkspaceInstalls(t *testing.T) {
-	for _, pkg := range []string{".", "frontend"} {
+	for _, pkg := range []string{".", "frontend", "obsidian"} {
 		bin := filepath.Join(pkg, "node_modules", ".bin")
 		if _, err := os.Stat(bin); err != nil {
 			t.Skipf("%s is not installed, so there is nothing to resolve against", pkg)

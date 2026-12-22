@@ -165,9 +165,13 @@ jobs:
           npm install -g "backlog.md@${BACKLOG_NEXT_VERSION}"
           backlog --version
           go test -tags gtk3 ./internal/app ./internal/backlogcli ./internal/mcpserver
+          pnpm --dir obsidian run test
 
       - name: Build
         run: wails3 task build
+
+      - name: Build the Obsidian plugin
+        run: wails3 task obsidian
 
       # The build is not proven by producing a file. The version is stamped
       # from build/config.yml through the Taskfile, and a binary that cannot

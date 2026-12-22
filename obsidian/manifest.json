@@ -1,0 +1,10 @@
+{
+  "id": "muster-backlog",
+  "name": "Muster Backlog",
+  "version": "0.1.0",
+  "minAppVersion": "1.13.0",
+  "description": "Shows Backlog.md projects as a board: the vault's own and any other folder. Writes only through the backlog command.",
+  "author": "FMakareev",
+  "authorUrl": "https://github.com/FMakareev",
+  "isDesktopOnly": true
+}

@@ -255,6 +255,10 @@ wails3 task package GOOS=windows ARCH=amd64 INSTALL_SCOPE=user
 
 Before trusting a build, walk the [smoke checklist](backlog/docs/doc-5%20-%20v0.1-smoke-checklist.md). It takes a few minutes and every step in it has failed at least once.
 
+## Inside Obsidian
+
+[`obsidian/`](obsidian/README.md) is a separate plugin that shows a Backlog.md board in a tab of a vault. It needs neither Muster nor a server: it reads the same files and writes through the same CLI.
+
 ## Talking to an agent
 
 **`muster-mcp`** is a [Model Context Protocol](https://modelcontextprotocol.io) server over stdio. It draws no window and needs none — a client spawns it and talks over a pipe, whether or not the desktop application is open.

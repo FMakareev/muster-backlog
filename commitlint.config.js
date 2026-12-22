@@ -41,6 +41,7 @@ export default {
         "search", // cross-project search
         "projects", // the registry and Projects screen
         "mcp", // the MCP server
+        "obsidian", // the Obsidian plugin
         "ui", // shared frontend shell, theming and components
         "deps", // dependency updates
         "release", // versioning and release plumbing

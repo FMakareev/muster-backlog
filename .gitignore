@@ -12,6 +12,9 @@ frontend/dist/*
 # it: a real build runs the frontend build first and fills the directory.
 !frontend/dist/.gitkeep
 
+# The built Obsidian plugin
+obsidian/dist
+
 # Dependencies (root and every workspace package)
 node_modules
 
