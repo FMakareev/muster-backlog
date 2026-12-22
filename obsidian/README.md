@@ -21,6 +21,10 @@ Desktop only. Tested in Obsidian 1.15.1 from Flathub on Linux; macOS and Windows
 
 A vault is often a folder inside the project it documents. When the vault shows no tasks and there is a project above it, the board offers to add it. Any other folder goes into the settings, one on each line: absolute, from `~`, or relative to the vault. Relative ones survive when the vault's settings are shared through git.
 
+## Assignees
+
+The field suggests the people the project's tasks are already assigned to, then the authors of its latest 5000 commits, written as `@name`. Any other name can be typed, and several are separated by commas.
+
 ## The backlog command
 
 Reading needs nothing. Changing a task runs the `backlog` command, 1.50.1 or newer, and the board then shows what the file says. The command is looked for where package managers put it, and outside the sandbox when Obsidian is a Flatpak, which needs the `org.freedesktop.Flatpak` permission the Flathub build has. If it is somewhere else, set its path in the settings.

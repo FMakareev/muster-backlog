@@ -11,6 +11,7 @@ import { relative, isAbsolute, sep } from "node:path";
 import { report } from "./board";
 import type { Edit } from "./cli";
 import type { Criterion, Task } from "./parse";
+import { assigneeField } from "./people";
 import { milestoneTitle, type Project } from "./project";
 import type { Store } from "./store";
 
@@ -200,16 +201,16 @@ export class TaskModal extends Modal {
     });
 
     new Setting(fields).setName("Assignee").addText((input) => {
-      const now = task.assignee.join(", ");
-      input.setPlaceholder("Nobody");
-      input.inputEl.defaultValue = now;
       input.inputEl.addEventListener("blur", () => {
         if (this.stale) window.setTimeout(() => this.refresh());
       });
-      input.inputEl.addEventListener("change", () => {
-        const value = input.getValue().trim();
-        if (value !== now) void this.change({ field: "assignee", value });
-      });
+      assigneeField(
+        this.app,
+        input,
+        task.assignee.join(", "),
+        () => this.store.people(this.root),
+        (value) => void this.change({ field: "assignee", value }),
+      );
     });
 
     const facts = [
@@ -382,6 +383,7 @@ export class NewTaskModal extends Modal {
   private status: string;
   private priority = "";
   private milestone = "";
+  private assignee = "";
   private criteria = "";
   private busy = false;
 
@@ -433,6 +435,15 @@ export class NewTaskModal extends Modal {
         select.onChange((value) => (this.milestone = value));
       });
     }
+    new Setting(contentEl).setName("Assignee").addText((input) =>
+      assigneeField(
+        this.app,
+        input,
+        "",
+        () => this.store.people(project.location.root),
+        (value) => (this.assignee = value),
+      ),
+    );
     new Setting(contentEl).addButton((button) =>
       button
         .setButtonText("Create")
@@ -456,6 +467,7 @@ export class NewTaskModal extends Modal {
         status: this.status,
         priority: this.priority,
         milestone: this.milestone,
+        assignee: this.assignee,
         criteria: this.criteria
           .split("\n")
           .map((line) => line.trim())

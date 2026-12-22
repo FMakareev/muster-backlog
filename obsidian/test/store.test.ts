@@ -168,6 +168,7 @@ describe.skipIf(version === "")(`writing with ${version}`, () => {
       status: "To Do",
       priority: "high",
       milestone: "",
+      assignee: "@ann, Bob",
       criteria: ["-first, with a comma", "second"],
     });
     const task = () => store.find(root, id)!.task;
@@ -175,6 +176,7 @@ describe.skipIf(version === "")(`writing with ${version}`, () => {
       title: `-- "100%" $(touch x) цитата`,
       description: "one\n\n- three `x`",
       priority: "high",
+      assignee: ["@ann", "Bob"],
     });
     expect(task().criteria.map((c) => c.text)).toEqual([
       "-first, with a comma",
@@ -223,6 +225,7 @@ describe.skipIf(version === "")(`writing with ${version}`, () => {
       status: "",
       priority: "",
       milestone: "",
+      assignee: "",
       criteria: [],
     };
     agree.mockResolvedValue(false);

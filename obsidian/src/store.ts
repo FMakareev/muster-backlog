@@ -24,6 +24,7 @@ import {
   type Project,
 } from "./project";
 import type { Task } from "./parse";
+import { authors, candidates } from "./people";
 
 /** Kept in the plugin's data.json, which a vault in git shares. */
 export interface Settings {
@@ -64,6 +65,8 @@ export class Store {
   private stops: (() => void)[] = [];
   private generation = 0;
   private cli: Cli;
+  /** Git authors by project folder, asked for once until the next open(). */
+  private authors = new Map<string, Promise<string[]>>();
 
   constructor(
     readonly vault: string,
@@ -158,6 +161,7 @@ export class Store {
     if (generation !== this.generation) return;
 
     this.stopWatching();
+    this.authors.clear();
     this.projects = projects;
     this.problems = problems;
     this.suggestion = above && !roots.has(above.root) ? above : null;
@@ -192,6 +196,18 @@ export class Store {
     const project = this.projects.find((p) => p.location.root === root);
     const task = project?.tasks.find((t) => t.id === id);
     return project && task ? { project, task } : undefined;
+  }
+
+  /** Who a task of this project can be given to. */
+  async people(root: string): Promise<string[]> {
+    let fromGit = this.authors.get(root);
+    if (!fromGit) {
+      fromGit = this.cli.commitAuthors(root).then(authors);
+      this.authors.set(root, fromGit);
+    }
+    const found = await fromGit;
+    const project = this.projects.find((p) => p.location.root === root);
+    return candidates(project?.tasks ?? [], found);
   }
 
   /**

@@ -33,10 +33,12 @@ describe("the command line", () => {
       status: "To Do",
       priority: "",
       milestone: "",
+      assignee: "@ann, Bob",
       criteria: ["one", "two"],
     });
     expect(args.slice(-2)).toEqual(["--", "--help"]);
     expect(args.filter((a) => a === "--ac")).toHaveLength(2);
+    expect(args[args.indexOf("-a") + 1]).toBe("@ann, Bob");
     expect(args).toContain("a\n\nb");
     expect(args).not.toContain("--priority");
   });

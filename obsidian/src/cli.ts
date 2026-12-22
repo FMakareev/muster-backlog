@@ -243,6 +243,23 @@ export class Cli {
     return next;
   }
 
+  /**
+   * The project's latest commits, a "name<tab>email" line for each. Empty when
+   * there is no git, no repository or no commit.
+   */
+  async commitAuthors(root: string): Promise<string> {
+    const args = ["-c", "log.showSignature=false", "-C", root, "log"];
+    args.push("-n", "5000", "--format=%aN%x09%aE");
+    try {
+      // From the home folder: Windows would run a git.exe lying in the project.
+      const program = { file: "git", before: [] };
+      const result = await this.start(program, args, this.host.home);
+      return result.code === 0 ? result.stdout : "";
+    } catch {
+      return "";
+    }
+  }
+
   private start(
     program: Program,
     args: string[],
@@ -297,6 +314,7 @@ export interface NewTask {
   status: string;
   priority: string;
   milestone: string;
+  assignee: string;
   criteria: string[];
 }
 
@@ -306,6 +324,7 @@ export function createArgs(task: NewTask): string[] {
   if (task.status) args.push("-s", task.status);
   if (task.priority) args.push("--priority", task.priority);
   if (task.milestone) args.push("-m", task.milestone);
+  if (task.assignee) args.push("-a", task.assignee);
   for (const item of task.criteria) args.push("--ac", item);
   // Last and after --, so a title may begin with a dash.
   args.push("--plain", "--", task.title);
