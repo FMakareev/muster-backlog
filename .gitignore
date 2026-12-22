@@ -25,3 +25,4 @@ build/linux/appimage/build
 # everyone clones.
 build/linux/appimage/muster
 build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
+build/windows/info.stamped.json

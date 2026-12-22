@@ -35,7 +35,10 @@ env:
   GOLANGCI_VERSION: v2.13.1
   # The version the README recommends. It is not needed to build — only to
   # run, and to run the tests.
-  BACKLOG_VERSION: 1.50.1
+  BACKLOG_VERSION: 1.57.4
+  # What `npm install -g backlog.md` gives a person today. 2.0 renamed
+  # commands Muster uses, so the writes are tested against both.
+  BACKLOG_NEXT_VERSION: 2.0.5
   NODE_VERSION: "24"
 
 jobs:
@@ -155,6 +158,14 @@ jobs:
           MUSTER_REQUIRE_BACKLOG_CLI: "1"
         run: wails3 task test
 
+      - name: Test the writes against Backlog.md 2
+        env:
+          MUSTER_REQUIRE_BACKLOG_CLI: "1"
+        run: |
+          npm install -g "backlog.md@${BACKLOG_NEXT_VERSION}"
+          backlog --version
+          go test -tags gtk3 ./internal/app ./internal/backlogcli ./internal/mcpserver
+
       - name: Build
         run: wails3 task build
 
@@ -171,3 +182,33 @@ jobs:
             "muster ${expected} "*) ;;
             *) echo "::error::the binary does not report the version it was built from"; exit 1 ;;
           esac
+
+  # The only place this project meets Windows. The commands are run through
+  # what npm really installs there, a batch file, which is where text with
+  # line breaks used to be lost.
+  windows:
+    name: test on Windows
+    runs-on: windows-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install the Backlog.md CLI
+        shell: bash
+        run: npm install -g "backlog.md@${BACKLOG_VERSION}"
+
+      - name: Test
+        shell: bash
+        env:
+          MUSTER_REQUIRE_BACKLOG_CLI: "1"
+        run: go test ./internal/... ./cmd/...

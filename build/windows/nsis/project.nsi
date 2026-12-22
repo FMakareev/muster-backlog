@@ -93,6 +93,10 @@ Section
     
     !insertmacro wails.files
 
+    # What an agent client spawns. The application offers it from its own
+    # folder, so it has to be installed there.
+    File "..\..\..\bin\muster-mcp.exe"
+
     CreateShortcut "$SMPROGRAMS\${INFO_PRODUCTNAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
     CreateShortCut "$DESKTOP\${INFO_PRODUCTNAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
 
