@@ -4,16 +4,21 @@ A [Backlog.md](https://github.com/MrLesk/Backlog.md) board in a tab of your vaul
 
 It shows the vault's own backlog and any other project folder you name, one at a time. Cards are dragged between columns, a task opens in a window where its status, priority, milestone, assignee, texts, criteria and comments can be changed, and new tasks are created from the board. What an agent or an editor changes appears by itself.
 
-## Install
+## Install and update
 
-The plugin is not in Obsidian's catalogue. Build it into a vault from the repository:
+The plugin is not in Obsidian's catalogue. There are two ways to get it, and the same steps install and update it. The plugin's settings are kept.
+
+**From a release.** Each release of Muster carries `muster-obsidian-<version>.zip`. Unpack it into the vault's `.obsidian/plugins/`, over the old folder if there is one.
+
+**From the sources.** In the repository, after `pnpm install`:
 
 ```sh
-pnpm install
+wails3 task obsidian VAULT=/path/to/vault
+# or, without the Wails CLI
 pnpm --dir obsidian run build --vault /path/to/vault
 ```
 
-Then turn on **Muster Backlog** under Settings, Community plugins, and open the board from the ribbon or with the command _Open the board_.
+The first time, restart Obsidian, turn on **Muster Backlog** under Settings, Community plugins, and open the board from the ribbon or with the command _Open the board_. After an update, turn the plugin off and on there, or run the command _Reload app without saving_.
 
 Desktop only. Tested in Obsidian 1.15.1 from Flathub on Linux; macOS and Windows have not been tried.
 
@@ -43,3 +48,9 @@ Backlog.md 2 rewrites the files of an older project the first time it runs in on
 ## What it does not do
 
 Reordering inside a column, drafts, archiving, and the archive are left to the `backlog` command or to Muster. Documents and decisions are ordinary notes when the backlog is inside the vault.
+
+## Versions
+
+The plugin has Muster's version and is released with it; nothing is bumped by hand. Merging the release pull request writes the new version into `manifest.json` and attaches the archive to the release.
+
+A build between releases needs no release at all. Its version carries the commit, such as `1.1.0+92727a5`, with `.modified` when there were uncommitted changes, and Obsidian shows it in the list of community plugins.

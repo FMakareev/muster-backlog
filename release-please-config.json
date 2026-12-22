@@ -13,6 +13,11 @@
         {
           "type": "generic",
           "path": "build/config.yml"
+        },
+        {
+          "type": "json",
+          "path": "obsidian/manifest.json",
+          "jsonpath": "$.version"
         }
       ],
       "changelog-sections": [

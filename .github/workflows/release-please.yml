@@ -139,6 +139,9 @@ jobs:
       - name: Package for Windows
         run: wails3 task package GOOS=windows ARCH=amd64 INSTALL_SCOPE=user
 
+      - name: Build the Obsidian plugin
+        run: pnpm --dir obsidian run build --release
+
       # Nothing is uploaded until the artefacts say they are the release being
       # made. The version travels from build/config.yml through the Taskfile
       # into the binary, and a mismatch anywhere along that path would ship a
@@ -174,6 +177,11 @@ jobs:
               || { echo "::error::${binary} does not carry ${VERSION}"; exit 1; }
           done
 
+          reported=$(jq -r .version obsidian/dist/manifest.json)
+          echo "Obsidian plugin: ${reported}"
+          [ "${reported}" = "${VERSION}" ] \
+            || { echo "::error::the plugin does not report ${VERSION}"; exit 1; }
+
       # Packaging names its output after the application, not the release, so
       # every version would download as the same filename and sit in a
       # downloads folder indistinguishable from the last one.
@@ -192,6 +200,11 @@ jobs:
           # Both programs in one folder, for a machine where nothing may be
           # installed. The application looks for the server beside itself.
           (cd bin && zip -q "../dist/muster-${VERSION}-windows-amd64.zip" muster.exe muster-mcp.exe)
+          # One folder named after the plugin's id, so that it is unpacked
+          # straight into a vault's .obsidian/plugins.
+          mkdir -p plugin/muster-backlog
+          cp obsidian/dist/* plugin/muster-backlog/
+          (cd plugin && zip -qr "../dist/muster-obsidian-${VERSION}.zip" muster-backlog)
           # Plain names, so `sha256sum -c SHA256SUMS` works in a downloads
           # folder without anybody editing the file first.
           (cd dist && sha256sum muster* > SHA256SUMS)
