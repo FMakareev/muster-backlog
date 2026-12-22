@@ -99,6 +99,7 @@ func TestMissingBinaryIsReportedOnce(t *testing.T) {
 
 // A binary that runs but is not the CLI must not be mistaken for one.
 func TestNonBacklogBinaryIsRejected(t *testing.T) {
+	needsShellScripts(t)
 	fake := filepath.Join(t.TempDir(), "fake")
 	script := "#!/bin/sh\necho 0.1.0\n"
 	if err := os.WriteFile(fake, []byte(script), 0o755); err != nil {

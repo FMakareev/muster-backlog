@@ -20,6 +20,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/FMakareev/muster-backlog/internal/quietexec"
 )
 
 // BinaryName is the CLI executable Muster looks for on PATH.
@@ -39,8 +41,21 @@ const BinaryName = "backlog"
 // note actually left the inbox - but the check exists because of this.
 const (
 	MinimumVersion     = "1.48.0"
-	RecommendedVersion = "1.50.1"
+	RecommendedVersion = "1.57.4"
 )
+
+// Where the CLI changed under a command Muster uses.
+const (
+	// completeRemoved is where `task complete` stopped existing.
+	completeRemoved = "1.54.0"
+	// versionTwo renamed `doc update`, dropped document types and the
+	// integration flags of init, and made replacing an assignee a confirmed
+	// act.
+	versionTwo = "2.0.0"
+)
+
+// AtLeast reports whether the resolved CLI is this version or newer.
+func (r *Runner) AtLeast(version string) bool { return atLeast(r.version, version) }
 
 // AtLeastRecommended reports whether the resolved CLI is new enough that none
 // of the known older behaviours apply.
@@ -94,7 +109,11 @@ func (e *CommandError) Unwrap() error { return e.Err }
 //
 // The zero value is not usable; call New.
 type Runner struct {
-	binary  string
+	binary string
+	// program and before are what is actually started: the binary itself, or
+	// what a Windows batch file wraps. See shim.go.
+	program string
+	before  []string
 	version string
 	timeout time.Duration
 
@@ -148,7 +167,17 @@ func NewAt(explicit string) (*Runner, error) {
 }
 
 func newAt(binary string) (*Runner, error) {
-	r := &Runner{binary: binary, timeout: DefaultTimeout, locks: map[string]*sync.Mutex{}}
+	r := &Runner{
+		binary: binary, program: binary,
+		timeout: DefaultTimeout, locks: map[string]*sync.Mutex{},
+	}
+	if isShim(binary) {
+		program, before, err := throughShim(binary)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %w", ErrNotInstalled, err)
+		}
+		r.program, r.before = program, before
+	}
 
 	out, err := r.run(context.Background(), "", "--version")
 	if err != nil {
@@ -200,11 +229,13 @@ func (r *Runner) run(ctx context.Context, dir string, args ...string) (string, e
 	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 
-	cmd := exec.CommandContext(ctx, r.binary, args...)
+	full := append(append([]string{}, r.before...), args...)
+	cmd := exec.CommandContext(ctx, r.program, full...)
 	cmd.Dir = dir
 	// The CLI needs to find its own interpreter, which a desktop launcher's
 	// environment may not offer.
 	cmd.Env = Environment()
+	quietexec.Quiet(cmd)
 
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout

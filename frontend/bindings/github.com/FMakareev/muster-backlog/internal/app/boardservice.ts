@@ -206,7 +206,11 @@ export function CommentAuthor(projectPath: string): $CancellablePromise<string> 
 }
 
 /**
- * CompleteTask moves a finished task into completed/.
+ * CompleteTask takes a finished task off the board.
+ * 
+ * Finished means at its project's own last status, and that is checked here
+ * rather than left to the CLI: it refused anything else until 1.54.0 and
+ * archives a task in any status since.
  * 
  * This is the ordinary end of a task rather than a destructive act, which is
  * why it asks nothing: the file moves to where Backlog.md keeps finished work
@@ -262,7 +266,8 @@ export function DiscardDraft(projectPath: string, draftID: string): $Cancellable
 
 /**
  * DocumentTypes are what the CLI accepts. Read from its help rather than
- * guessed, and offered as a list so a typo cannot reach it.
+ * guessed, and offered as a list so a typo cannot reach it. Empty where
+ * documents have no type, which is Backlog.md from 2.0 on.
  */
 export function DocumentTypes(): $CancellablePromise<string[] | null> {
     return $Call.ByID(1989157560);

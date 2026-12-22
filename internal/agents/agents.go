@@ -23,6 +23,7 @@ import (
 
 	_ "embed"
 
+	"github.com/FMakareev/muster-backlog/internal/quietexec"
 	"github.com/FMakareev/muster-backlog/internal/whichbin"
 )
 
@@ -491,6 +492,7 @@ func run(bin string, args []string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), runTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, args...)
+	quietexec.Quiet(cmd)
 	out, err := cmd.CombinedOutput()
 	text := string(out)
 	if ctx.Err() != nil {

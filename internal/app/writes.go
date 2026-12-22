@@ -82,7 +82,8 @@ func (s *BoardService) SetPriority(projectPath, taskID, priority string) WriteRe
 func (s *BoardService) SetAssignee(projectPath, taskID, assignee string) WriteResult {
 	return s.editTask(projectPath, taskID, fmt.Sprintf("%s could not be reassigned", taskID),
 		func(cli *backlogcli.Runner) error {
-			return cli.SetAssignee(context.Background(), s.dataDirFor(projectPath), taskID, assignee)
+			// The panel shows who holds the task in the field being edited.
+			return cli.Reassign(context.Background(), s.dataDirFor(projectPath), taskID, assignee)
 		})
 }
 

@@ -22,8 +22,15 @@ type NewDocumentInput struct {
 }
 
 // DocumentTypes are what the CLI accepts. Read from its help rather than
-// guessed, and offered as a list so a typo cannot reach it.
+// guessed, and offered as a list so a typo cannot reach it. Empty where
+// documents have no type, which is Backlog.md from 2.0 on.
 func (s *BoardService) DocumentTypes() []string {
+	s.mu.Lock()
+	cli := s.cli
+	s.mu.Unlock()
+	if cli != nil && !cli.HasDocumentTypes() {
+		return []string{}
+	}
 	return []string{"readme", "guide", "specification", "other"}
 }
 

@@ -126,6 +126,9 @@ func TestTheBuiltInCatalogIsUsable(t *testing.T) {
 }
 
 func TestDetectionSaysWhatItLookedFor(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stub client is a shell script")
+	}
 	setup(t, t.TempDir())
 	installed := statusOf(t, "stub-cli")
 	if !installed.Installed || installed.Connected {
@@ -175,6 +178,9 @@ func TestAClientOffPATHIsStillFoundAndStillWorks(t *testing.T) {
 }
 
 func TestThePlanIsExactlyWhatWillRun(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stub client is a shell script")
+	}
 	home := t.TempDir()
 	setup(t, home)
 	plan := PlanFor("stub-cli", command, false)
@@ -191,6 +197,9 @@ func TestThePlanIsExactlyWhatWillRun(t *testing.T) {
 }
 
 func TestConnectingRunsTheClientAndChecksAfterwards(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stub client is a shell script")
+	}
 	home := t.TempDir()
 	setup(t, home)
 	res := Apply("stub-cli", command, false)
@@ -215,6 +224,9 @@ func TestConnectingRunsTheClientAndChecksAfterwards(t *testing.T) {
 }
 
 func TestAFailedCommandIsReportedWithItsOutput(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stub client is a shell script")
+	}
 	home := t.TempDir()
 	setup(t, home)
 	// point the add command at something the stub refuses
@@ -574,6 +586,9 @@ func listOf(t *testing.T, id string) Status {
 // for it. The stub client writes a line every time it is invoked, so the file it
 // writes to is the evidence.
 func TestListingClientsRunsNoneOfThem(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stub client is a shell script")
+	}
 	home := t.TempDir()
 	setup(t, home)
 	if _, err := List(command); err != nil {
@@ -595,6 +610,9 @@ func TestListingClientsRunsNoneOfThem(t *testing.T) {
 }
 
 func TestAskingTheClientsIsWhatRunsThem(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stub client is a shell script")
+	}
 	home := t.TempDir()
 	setup(t, home)
 	list, err := Connections(command)
@@ -645,6 +663,9 @@ func TestAConfigClientIsAnsweredByTheFastHalf(t *testing.T) {
 // however many clients they happen to have installed. Three stubs that each
 // sleep 300ms make the difference visible without making the suite slow.
 func TestClientsAreAskedAtTheSameTime(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stub clients are shell scripts")
+	}
 	home := t.TempDir()
 	setup(t, home)
 	bin := filepath.Join(home, "bin")

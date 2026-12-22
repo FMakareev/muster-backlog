@@ -9,7 +9,7 @@
    * What happens to a task at the end.
    *
    * Three things Backlog.md does that the application could not: file a
-   * finished task into completed/, archive one, and send one back to the
+   * finished task off the board, archive one, and send one back to the
    * inbox. All three move the file somewhere the board does not look, so each
    * says where it is going, and the two that are not the ordinary end of a
    * task ask first.
@@ -28,8 +28,8 @@
   /**
    * Finished means the project's own last declared status.
    *
-   * The CLI applies the same rule and refuses anything else, so offering the
-   * control only here is offering it exactly where it will work.
+   * The service applies the same rule and refuses anything else, so offering
+   * the control only here is offering it exactly where it will work.
    */
   const terminal = $derived((config?.statuses ?? []).at(-1) ?? "");
   const finished = $derived(
@@ -79,7 +79,7 @@
       <button
         type="button"
         class="{action} text-chalk hover:underline"
-        title="Move it into completed/, where Backlog.md keeps finished work"
+        title="Off the board, to where Backlog.md keeps finished work. Nothing is deleted."
         disabled={busy !== ""}
         onclick={() =>
           run("completed", () =>

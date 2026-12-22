@@ -109,7 +109,12 @@
   let saving = $state(false);
   let creating = $state(false);
 
-  const types = ["readme", "guide", "specification", "other"];
+  // Asked rather than listed here: documents stopped having a type in
+  // Backlog.md 2.0, and a control for one would then change nothing.
+  let types = $state<string[]>([]);
+  $effect(() => {
+    void BoardService.DocumentTypes().then((list) => (types = list ?? []));
+  });
 
   function startEditing(): void {
     if (!current) return;
@@ -256,18 +261,20 @@
                 aria-label="Document title"
               />
             </label>
-            <label class="flex flex-col gap-1">
-              <span
-                class="text-micro font-medium tracking-[0.14em] text-chalk-faint uppercase"
-                >Type</span
-              >
-              <select bind:value={draftType} aria-label="Document type">
-                <option value="">unchanged</option>
-                {#each types as value (value)}
-                  <option {value}>{value}</option>
-                {/each}
-              </select>
-            </label>
+            {#if types.length > 0}
+              <label class="flex flex-col gap-1">
+                <span
+                  class="text-micro font-medium tracking-[0.14em] text-chalk-faint uppercase"
+                  >Type</span
+                >
+                <select bind:value={draftType} aria-label="Document type">
+                  <option value="">unchanged</option>
+                  {#each types as value (value)}
+                    <option {value}>{value}</option>
+                  {/each}
+                </select>
+              </label>
+            {/if}
             <label class="flex flex-col gap-1">
               <span
                 class="text-micro font-medium tracking-[0.14em] text-chalk-faint uppercase"

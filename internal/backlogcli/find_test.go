@@ -3,11 +3,22 @@ package backlogcli_test
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/FMakareev/muster-backlog/internal/backlogcli"
 )
+
+// needsShellScripts skips a test whose stand-in for the CLI is a shell script,
+// which Windows cannot start. What is particular to Windows is tested in
+// shim_test.go, and every other test there runs the CLI itself.
+func needsShellScripts(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-in for the CLI is a shell script")
+	}
+}
 
 // fakeCLI writes an executable that answers --version, so resolution can be
 // tested without the real binary and without a version to match.
@@ -29,6 +40,7 @@ func fakeCLI(t *testing.T, dir, version string) string {
 // into a directory only a shell rc file mentions is invisible on PATH. It is
 // still where that package manager puts it.
 func TestFoundInAPackageManagerBinWithNothingOnPath(t *testing.T) {
+	needsShellScripts(t)
 	home := t.TempDir()
 	want := fakeCLI(t, filepath.Join(home, ".local", "share", "pnpm"), "1.50.1")
 
@@ -52,6 +64,7 @@ func TestFoundInAPackageManagerBinWithNothingOnPath(t *testing.T) {
 }
 
 func TestAnEnvironmentVariableWins(t *testing.T) {
+	needsShellScripts(t)
 	home := t.TempDir()
 	fakeCLI(t, filepath.Join(home, ".local", "share", "pnpm"), "1.50.1")
 	elsewhere := t.TempDir()
@@ -123,6 +136,7 @@ func TestAnExplicitPathIsUsedAndItsFailureNamesIt(t *testing.T) {
 
 // Whatever is found still has to be the right thing.
 func TestAFoundBinaryIsStillVersionChecked(t *testing.T) {
+	needsShellScripts(t)
 	dir := t.TempDir()
 	old := fakeCLI(t, dir, "1.20.0")
 
@@ -139,6 +153,7 @@ func TestAFoundBinaryIsStillVersionChecked(t *testing.T) {
 // launcher's environment has neither on PATH, so finding the script is not
 // enough - what runs it has to be findable too.
 func TestTheCLIIsRunWithAPathThatCanFindNode(t *testing.T) {
+	needsShellScripts(t)
 	home := t.TempDir()
 	nodeDir := filepath.Join(home, ".nvm", "versions", "node", "v24.0.0", "bin")
 	if err := os.MkdirAll(nodeDir, 0o755); err != nil {
@@ -178,6 +193,7 @@ func TestTheCLIIsRunWithAPathThatCanFindNode(t *testing.T) {
 
 // A candidate that exists but cannot run is not the answer; the search goes on.
 func TestABinaryThatCannotRunIsPassedOver(t *testing.T) {
+	needsShellScripts(t)
 	home := t.TempDir()
 	broken := filepath.Join(home, ".local", "share", "pnpm")
 	if err := os.MkdirAll(broken, 0o755); err != nil {
@@ -209,6 +225,7 @@ func TestABinaryThatCannotRunIsPassedOver(t *testing.T) {
 // there by `pnpm add -g` was reported missing — and the message then listed
 // every directory except the one holding it.
 func TestFoundInThePnpmGlobalBin(t *testing.T) {
+	needsShellScripts(t)
 	home := t.TempDir()
 	pnpm := filepath.Join(home, ".local", "share", "pnpm")
 	want := fakeCLI(t, filepath.Join(pnpm, "bin"), "1.50.1")

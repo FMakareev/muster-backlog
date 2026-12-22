@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/FMakareev/muster-backlog/internal/backlogcli"
+	"github.com/FMakareev/muster-backlog/internal/quietexec"
 )
 
 // Comments are the one part of a task that is a conversation rather than a
@@ -93,6 +94,7 @@ func gitName(projectPath string) string {
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "git", "-C", projectPath, "config", "user.name")
+	quietexec.Quiet(cmd)
 	out, err := cmd.Output()
 	name := ""
 	if err == nil {
