@@ -27,20 +27,18 @@ import (
 // BinaryName is the CLI executable Muster looks for on PATH.
 const BinaryName = "backlog"
 
-// MinimumVersion is the oldest CLI this was verified against. The on-disk
-// format contract in the project documentation was derived from it.
+// MinimumVersion is the oldest CLI every write works on.
 //
-// It stays at 1.48.0 rather than following the newest release, because that is
-// the version the format was measured on and raising it would turn an
-// unmeasured claim into a hard requirement on someone else's machine.
+// It was 1.48.0, the version the format contract was measured on. That one
+// reads and edits tasks, but it cannot create a document or a decision the way
+// Muster asks, cannot clear a dependency or a reference, ignores an empty
+// assignee, and exits 0 when it promotes or archives a note it did not find.
+// The files 1.50.1 writes are byte-identical, so nothing is lost by asking for
+// it.
 //
-// RecommendedVersion is where the known differences stop mattering, and 1.48.0
-// carries one that does: `draft promote` and `draft archive` exit 0 there when
-// the id does not resolve, so a write that did nothing looks like a write that
-// worked. Muster does not rely on the exit code for those - it checks that the
-// note actually left the inbox - but the check exists because of this.
+// RecommendedVersion is what the tests run on and the README names.
 const (
-	MinimumVersion     = "1.48.0"
+	MinimumVersion     = "1.50.1"
 	RecommendedVersion = "1.57.4"
 )
 

@@ -2,8 +2,8 @@
 id: doc-7
 title: Using Muster
 type: guide
-created_date: '2026-08-27 21:53'
-updated_date: '2026-10-26 14:07'
+created_date: '2026-08-27T21:53:00Z'
+updated_date: '2026-12-22T14:23:03Z'
 ---
 Everything Muster does, screen by screen. The screenshots are of five invented projects — Atlas, Beacon, Cinder, Drift and Ember — because a guide illustrated with somebody's real planning is a guide that cannot be published.
 
@@ -80,7 +80,7 @@ Clicking a card opens it. Everything here is editable and every edit is a `backl
 
 Comments are written here as well as read. They are signed with the name in Preferences, or with whatever git answers for that folder, and unsigned when neither exists — which is a state the format has, rather than a name to invent.
 
-A task can be filed into `completed/` once it reaches its project's last status, archived, or sent back to the inbox as a note. Archived and completed tasks are off the board, the list, search and the figures: asking for nothing in particular means asking for the live ones.
+A task can be filed as completed once it reaches its project's last status, archived, or sent back to the inbox as a note. Archived and completed tasks are off the board, the list, search and the figures: asking for nothing in particular means asking for the live ones.
 
 The panel can sit beside the board or centred over it — on a wide screen a column against the edge puts the text a long way from where the eye rests, so which one is a preference rather than a mode to rediscover.
 

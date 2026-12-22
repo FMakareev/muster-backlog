@@ -64,7 +64,7 @@ Nothing is offered that half the selection would reject: status and priority are
 
 Comments are a conversation rather than a field, and the panel writes them as well as reads them. They are signed with whatever you set in Preferences, or with the name git already knows — and with neither, written unsigned, which is a state the format has rather than a name to invent.
 
-A task ends somewhere too. When one reaches its project's own last status it can be filed into `completed/`, where Backlog.md keeps finished work; any task can be archived, which is a soft delete rather than a delete; and any task can be sent back to the inbox as a note. Archived and completed tasks are off the board, the list, search and the figures — asking for nothing in particular means asking for the live ones.
+A task ends somewhere too. When one reaches its project's own last status it can be filed off the board, to where Backlog.md keeps finished work; any task can be archived, which is a soft delete rather than a delete; and any task can be sent back to the inbox as a note. Archived and completed tasks are off the board, the list, search and the figures — asking for nothing in particular means asking for the live ones.
 
 Where Backlog.md has a relationship, Muster shows it without inventing a shape for it. Subtasks are the case that tempts a redesign: a parent card says how many of its subtasks are finished and a subtask card says whose it is, but the board stays flat and the links live in the task panel. Nesting cards inside cards would cost more legibility across nine projects than the relationship is worth.
 
@@ -91,7 +91,7 @@ Muster is worth having when the answer to _what is happening across everything I
 
 ## Install
 
-Every release carries built packages for **Linux on x86_64**, produced by CI from the release commit rather than from anybody's machine. Pick the one your distribution speaks; they all install the same two programs, `muster` and `muster-mcp`.
+Every release carries built packages for **Linux on x86_64** and, from the release after 1.1.0, for **Windows on x86_64**, produced by CI from the release commit rather than from anybody's machine. Pick the one your distribution speaks; they all install the same two programs, `muster` and `muster-mcp`.
 
 ```sh
 # Debian, Ubuntu and derivatives
@@ -112,6 +112,16 @@ chmod +x muster-<version>-x86_64.AppImage
 ```
 
 Upgrading is the same command with the newer file; the packages replace the installed version in place. Your projects are not touched by any of it — Muster stores nothing but its own registry and settings under `~/.config/muster`, and the tasks themselves live in your repositories, written only through the `backlog` CLI.
+
+### Windows
+
+Run `muster-<version>-windows-amd64-setup.exe`. It installs for you alone, into `%LOCALAPPDATA%\Programs\Muster`, so it asks for no administrator. Where nothing may be installed, unpack `muster-<version>-windows-amd64.zip` anywhere and start `muster.exe`; keep `muster-mcp.exe` beside it, because that is where the application looks for it.
+
+Neither file is signed, so SmartScreen warns the first time: _More info_, then _Run anyway_. Compare the checksum first, with `Get-FileHash`.
+
+Two things have to be there. **WebView2** draws the window; Windows 11 has it and the installer fetches it where it is missing. **The Backlog.md CLI** does the writing: `npm install -g backlog.md`. npm installs it as a batch file, which cuts an argument at the first line break, so Muster reads the batch file and starts what is behind it directly.
+
+The Windows build is new and has not been used on a real machine by its author. It is built and checked from Linux; reports are welcome.
 
 ### Verify what you downloaded
 
@@ -136,7 +146,7 @@ See [Talking to an agent](#talking-to-an-agent) for what to do with it.
 
 ### What is not built
 
-**macOS and Windows.** Muster is a Wails application and the scaffolding for both is in the repository, but nothing builds them, nothing tests them, and no release carries them. Treat them as unknown rather than as unsupported.
+**macOS.** Muster is a Wails application and the scaffolding is in the repository, but nothing builds it, nothing tests it, and no release carries it. Treat it as unknown rather than as unsupported.
 
 **Linux on arm64.** Same: it may well build, and nobody has.
 
@@ -144,20 +154,22 @@ Building from source is covered below, and works anywhere the prerequisites do.
 
 ## Prerequisites
 
-| Requirement                                            | Version used                      |
-| :----------------------------------------------------- | :-------------------------------- |
-| [Go](https://go.dev)                                   | 1.25 or newer                     |
-| [Node.js](https://nodejs.org)                          | 24 or newer                       |
-| [pnpm](https://pnpm.io)                                | 11 or newer                       |
-| [Wails v3 CLI](https://v3.wails.io)                    | v3.0.0-beta.8                     |
-| [golangci-lint](https://golangci-lint.run)             | v2.13.1 (needed by the git hooks) |
-| [Backlog.md CLI](https://github.com/MrLesk/Backlog.md) | 1.48.0 minimum, 1.50.1 recommended (at runtime, not to build) |
+| Requirement                                            | Version used                                                                   |
+| :----------------------------------------------------- | :----------------------------------------------------------------------------- |
+| [Go](https://go.dev)                                   | 1.25 or newer                                                                  |
+| [Node.js](https://nodejs.org)                          | 24 or newer                                                                    |
+| [pnpm](https://pnpm.io)                                | 11 or newer                                                                    |
+| [Wails v3 CLI](https://v3.wails.io)                    | v3.0.0-beta.8                                                                  |
+| [golangci-lint](https://golangci-lint.run)             | v2.13.1 (needed by the git hooks)                                              |
+| [Backlog.md CLI](https://github.com/MrLesk/Backlog.md) | 1.50.1 minimum, 1.57.4 recommended, 2.0.5 supported (at runtime, not to build) |
 
 Muster looks for the CLI on PATH first and then in the places package managers install it — pnpm, npm, bun, cargo, `~/.local/bin` — because an application started from a desktop launcher does not inherit a shell's PATH, and neither does the CLI it runs: the binary pnpm installs is a shell script ending in `exec node`, and node is usually installed the same way. Both are handled.
 
 If none of that finds it, it asks your login shell — `$SHELL -lic 'command -v backlog'` — which reads the profile where the PATH entry was written in the first place. That costs about a second and a half, so it is the last thing tried and the answer is kept for the rest of the session; it is also what makes the search work for an install location nobody thought to list. If even the shell does not know, the message names every directory that was searched and says the shell was asked, and Preferences takes an explicit path.
 
-1.48.0 is the floor because that is the version the [format contract](<backlog/docs/doc-3 - Backlog.md-Format-Contract.md>) was measured against; 1.50.1 writes byte-identical files but reports two failures that 1.48.0 swallows, so it is what the author runs. Muster never relies on an exit code for a write whose result it can check.
+1.50.1 is the floor because it is the oldest version every write works on: 1.48.0 cannot create a document or a decision the way Muster asks, or clear a dependency, a reference or an assignee. The [format contract](<backlog/docs/doc-3 - Backlog.md-Format-Contract.md>) was measured on 1.48.0 and the files are byte-identical. Every write is tested against 1.57.4 and 2.0.5, and Muster speaks to each in its own commands: 1.54 removed `task complete`, and 2.0 renamed `doc update`, dropped document types and asks before one assignee replaces another. Muster never relies on an exit code for a write whose result it can check.
+
+**Backlog.md 2 upgrades a project's files the first time it runs in it**, and a write from Muster counts. Commit first, and read [its upgrade guide](https://github.com/MrLesk/Backlog.md/blob/main/MIGRATING-TO-2.0.md). It also refuses to finish a task whose acceptance criteria are not all ticked; Muster shows the refusal and leaves the card where it was.
 
 The Wails CLI installs itself:
 
@@ -235,6 +247,12 @@ Linux packages, if you want them rather than the bare binary:
 wails3 task package   # .deb, .rpm, .pkg.tar.zst and an AppImage into bin/
 ```
 
+The Windows installer, from Linux; it needs `makensis` (the `nsis` package) and nothing else:
+
+```sh
+wails3 task package GOOS=windows ARCH=amd64 INSTALL_SCOPE=user
+```
+
 Before trusting a build, walk the [smoke checklist](backlog/docs/doc-5%20-%20v0.1-smoke-checklist.md). It takes a few minutes and every step in it has failed at least once.
 
 ## Talking to an agent
@@ -281,18 +299,18 @@ Point a client at the binary:
 
 For Claude Code, `claude mcp add --scope user muster -- /usr/local/bin/muster-mcp` does the same thing. No arguments: a client should not have to know a subcommand. Use the full path unless `muster-mcp` is on the PATH your client will have — which, for anything started from a desktop launcher, it very likely is not.
 
-| Tool | Answers |
-| :-- | :-- |
-| `list_projects` | every registered project, its task count by status, and the statuses, priorities and types it declares |
-| `list_tasks` | tasks across all projects or one, with the board's filters |
-| `get_task` | one task in full: body, criteria, plan, notes, references |
-| `search` | text across tasks, drafts, documents, decisions and milestones |
-| `list_milestones` | milestones with their progress |
-| `list_entities` | documents, decisions, drafts or milestones, with their bodies |
-| `create_task` | writes a task, or captures a note into the inbox |
-| `set_field` | status, priority, assignee or milestone, one task at a time |
-| `set_label` | adds or removes a label |
-| `set_section` | replaces a description, plan or notes |
+| Tool              | Answers                                                                                                |
+| :---------------- | :----------------------------------------------------------------------------------------------------- |
+| `list_projects`   | every registered project, its task count by status, and the statuses, priorities and types it declares |
+| `list_tasks`      | tasks across all projects or one, with the board's filters                                             |
+| `get_task`        | one task in full: body, criteria, plan, notes, references                                              |
+| `search`          | text across tasks, drafts, documents, decisions and milestones                                         |
+| `list_milestones` | milestones with their progress                                                                         |
+| `list_entities`   | documents, decisions, drafts or milestones, with their bodies                                          |
+| `create_task`     | writes a task, or captures a note into the inbox                                                       |
+| `set_field`       | status, priority, assignee or milestone, one task at a time                                            |
+| `set_label`       | adds or removes a label                                                                                |
+| `set_section`     | replaces a description, plan or notes                                                                  |
 
 Start with `list_projects`: ids and statuses are per-project, and nothing else makes sense without knowing which projects exist.
 
